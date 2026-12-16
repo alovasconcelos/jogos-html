@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASTRO-SHARK: A Vingança do Espaço Sideral</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #050505;
+            color: #fff;
+            font-family: 'Press Start 2P', monospace;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        /* Gabinete / Tela VHS */
+        #game-container {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            background: #000;
+            border: 12px solid #222;
+            border-radius: 10px;
+            box-shadow: 0 0 25px rgba(255, 0, 127, 0.3), inset 0 0 40px rgba(255,0,255,0.2);
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        /* Efeito de Scanlines e Tela VHS */
+        .vhs-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 4px, 6px 100%;
+            pointer-events: none;
+            z-index: 10;
+            opacity: 0.85;
+        }
+
+        /* Chuvisco e Estática ocasional */
+        .vhs-glitch {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.14'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 11;
+        }
+
+        .vhs-tracking {
+            position: absolute;
+            left: 0;
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.12);
+            filter: blur(1px);
+            pointer-events: none;
+            z-index: 12;
+            animation: trackingMov 6s infinite linear;
+        }
+
+        @keyframes trackingMov {
+            0% { top: -10px; }
+            100% { top: 610px; }
+        }
+
+        /* UI de Informações e HUD */
+        .hud {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            display: none;
+            justify-content: space-between;
+            z-index: 5;
+            font-size: 10px;
+            text-shadow: 2px 2px 0px #f0f;
+            pointer-events: none;
+        }
+
+        .hud-left, .hud-right {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .hud-right {
+            align-items: flex-end;
+        }
+
+        .bar {
+            width: 130px;
+            height: 10px;
+            border: 2px solid #fff;
+            background: #000;
+            margin-top: 4px;
+            position: relative;
+        }
+
+        .bar-inner {
+            height: 100%;
+            background: #0f0;
+            width: 100%;
+            transition: width 0.1s ease;
+        }
+
+        #repellent-bar {
+            background: #00ffff;
+            width: 100%;
+        }
+
+        /* Telas (Inicial, Game Over) */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 30px;
+            z-index: 8;
+            background: rgba(0, 0, 0, 0.85);
+        }
+
+        /* Menu Principal */
+        #menu-screen {
+            background: radial-gradient(circle, rgba(120,0,120,0.4) 0%, rgba(0,0,0,1) 75%);
+        }
+
+        .logo-container {
+            position: relative;
+            margin-bottom: 20px;
+            animation: bounce 2s infinite ease-in-out;
+        }
+
+        h1 {
+            font-size: 32px;
+            margin: 0;
+            color: #00ffff;
+            text-shadow: 4px 4px 0px #ff007f, -2px -2px 0px #000;
+            letter-spacing: -2px;
+            line-height: 1.2;
+        }
+
+        h1 span {
+            display: block;
+            font-size: 38px;
+            color: #ff007f;
+            text-shadow: 4px 4px 0px #ffff00, -2px -2px 0px #000;
+            margin-top: 5px;
+        }
+
+        .subtitle {
+            font-size: 9px;
+            color: #ffff00;
+            margin-top: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .synopsis {
+            font-size: 8px;
+            line-height: 1.7;
+            max-width: 520px;
+            color: #ddd;
+            margin: 15px 0 25px 0;
+            border: 2px dashed #ff007f;
+            padding: 12px;
+            background: rgba(0,0,0,0.6);
+        }
+
+        .controls-hint {
+            font-size: 7px;
+            color: #00ffff;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .btn {
+            font-family: 'Press Start 2P', monospace;
+            background: #ffff00;
+            color: #000;
+            border: 4px solid #ff007f;
+            padding: 14px 24px;
+            font-size: 11px;
+            cursor: pointer;
+            box-shadow: 4px 4px 0px #00ffff;
+            transition: all 0.1s ease;
+        }
+
+        .btn:hover {
+            transform: translate(-2px, -2px);
+            box-shadow: 6px 6px 0px #00ffff;
+            background: #fff;
+        }
+
+        .btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px #00ffff;
+        }
+
+        #b-movie-alert {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            text-align: center;
+            font-size: 8px;
+            color: #ff007f;
+            text-shadow: 1px 1px 0px #000;
+            animation: blink 1s infinite;
+        }
+
+        /* Tela de Fim de Jogo */
+        #gameover-screen {
+            display: none;
+            background: rgba(15, 0, 5, 0.95);
+        }
+
+        #gameover-title {
+            color: #ff0000;
+            font-size: 36px;
+            text-shadow: 4px 4px 0px #000;
+            margin-bottom: 20px;
+            animation: shake 0.5s infinite;
+        }
+
+        .results {
+            font-size: 11px;
+            line-height: 2;
+            margin-bottom: 30px;
+        }
+
+        .highlight {
+            color: #ffff00;
+            text-shadow: 1px 1px 0 #ff007f;
+        }
+
+        .audio-toggle {
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #fff;
+            color: #fff;
+            font-size: 8px;
+            padding: 6px 8px;
+            cursor: pointer;
+            z-index: 15;
+            font-family: inherit;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-8px) scale(1.02); }
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            25% { transform: translate(-2px, -1px) rotate(-1deg); }
+            50% { transform: translate(2px, 1px) rotate(1deg); }
+            75% { transform: translate(-1px, 2px) rotate(-1deg); }
+            100% { transform: translate(1px, -2px) rotate(0deg); }
+        }
+
+        #trash-banner {
+            position: absolute;
+            top: 22%;
+            width: 100%;
+            text-align: center;
+            font-size: 13px;
+            color: #ffff00;
+            text-shadow: 3px 3px 0px #ff007f, -2px -2px 0 #000;
+            z-index: 6;
+            pointer-events: none;
+            display: none;
+            animation: bounce 0.5s infinite;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container" oncontextmenu="return false;">
+        <div class="vhs-overlay"></div>
+        <div class="vhs-glitch"></div>
+        <div class="vhs-tracking"></div>
+
+        <button class="audio-toggle" id="mute-btn">SOM: ON</button>
+
+        <div class="hud" id="game-hud">
+            <div class="hud-left">
+                <div>SCORE: <span id="score-val">0000</span></div>
+                <div>BLINDAGEM
+                    <div class="bar"><div class="bar-inner" id="health-bar"></div></div>
+                </div>
+            </div>
+            <div class="hud-right">
+                <div>RECORDE: <span id="hi-score-val">0000</span></div>
+                <div>REPELENTE (SHIFT / BOTÃO DIR.)
+                    <div class="bar"><div class="bar-inner" id="repellent-bar"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="trash-banner">ISSO VAI PRECISAR DE UMA NAVE MAIOR!</div>
+
+        <div class="screen" id="menu-screen">
+            <div class="logo-container">
+                <h1>ASTRO-SHARK<span>A VINGANÇA DO ESPAÇO SIDERAL</span></h1>
+                <div class="subtitle">UM CLÁSSICO DE BAIXÍSSIMO ORÇAMENTO</div>
+            </div>
+            <p class="synopsis">
+                Eles sobreviveram aos oceanos.<br>
+                Eles sobreviveram aos tornados.<br>
+                Agora, ninguém pode ouvir você gritar... no espaço!
+            </p>
+            <div class="controls-hint">
+                MOVER: SETAS / WASD / MOUSE &nbsp;|&nbsp; ATIRAR: ESPAÇO / CLIQUE<br>
+                BOMBA REPELENTE: SHIFT / CLIQUE DIREITO
+            </div>
+            <button class="btn" id="start-btn">INSERIR FICHA / INICIAR</button>
+            <div id="b-movie-alert">★ GRAVADO EM FITA VHS DE ALTA DISTORÇÃO ★</div>
+        </div>
+
+        <div class="screen" id="gameover-screen">
+            <h2 id="gameover-title">FIM DE FITA</h2>
+            <div class="results">
+                Pontuação Final: <span class="highlight" id="final-score">0</span><br>
+                Recorde Histórico: <span id="best-score">0</span><br><br>
+                Veredito da Crítica:<br>
+                <span class="highlight" id="rating-title">ISCA DE TUBARÃO</span>
+            </div>
+            <button class="btn" id="restart-btn">REBOBINAR E JOGAR NOVAMENTE</button>
+        </div>
+
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+    </div>
+
+    <script>
+        // --- GERADOR DE SONS WEB AUDIO API ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let soundEnabled = true;
+
+        document.getElementById('mute-btn').addEventListener('click', (e) => {
+            soundEnabled = !soundEnabled;
+            e.target.innerText = soundEnabled ? "SOM: ON" : "SOM: OFF";
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        });
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const now = audioCtx.currentTime;
+            
+            if (type === 'laser') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(880, now);
+                osc.frequency.exponentialRampToValueAtTime(110, now + 0.14);
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.14);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.14);
+            } else if (type === 'enemyLaser') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(320, now);
+                osc.frequency.exponentialRampToValueAtTime(80, now + 0.2);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.2);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            } else if (type === 'explosion') {
+                const bufferSize = audioCtx.sampleRate * 0.35;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+                
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(950, now);
+                filter.frequency.exponentialRampToValueAtTime(20, now + 0.35);
+
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.35);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+                noise.start(now);
+            } else if (type === 'repellent') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.linearRampToValueAtTime(750, now + 0.25);
+                osc.frequency.linearRampToValueAtTime(220, now + 0.5);
+                gain.gain.setValueAtTime(0.22, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.5);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.5);
+            } else if (type === 'hit') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(160, now);
+                osc.frequency.setValueAtTime(55, now + 0.1);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.12);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.12);
+            } else if (type === 'item') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(350, now);
+                osc.frequency.setValueAtTime(650, now + 0.08);
+                osc.frequency.setValueAtTime(980, now + 0.16);
+                gain.gain.setValueAtTime(0.16, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.26);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.26);
+            }
+        }
+
+        // --- SISTEMA DE JOGO ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const menuScreen = document.getElementById('menu-screen');
+        const gameoverScreen = document.getElementById('gameover-screen');
+        const hud = document.getElementById('game-hud');
+        const scoreVal = document.getElementById('score-val');
+        const healthBar = document.getElementById('health-bar');
+        const repellentBar = document.getElementById('repellent-bar');
+        const trashBanner = document.getElementById('trash-banner');
+
+        let score = 0;
+        let nextBossScore = 1000;
+        let nextBannerScore = 500;
+        let hiScore = localStorage.getItem('astroSharkHiScore') || 0;
+        document.getElementById('hi-score-val').innerText = String(hiScore).padStart(4, '0');
+
+        let state = 'MENU';
+        let keys = {};
+        let mouseX = 80;
+        let mouseY = 300;
+        let isUsingMouse = false;
+
+        let player;
+        let bullets = [];
+        let enemies = [];
+        let enemyBullets = [];
+        let items = [];
+        let particles = [];
+        let comicTexts = [];
+        let bgStars = [];
+        let gameFrame = 0;
+        let repellentCharge = 100;
+        let bossSpawned = false;
+        let screenFlash = 0;
+
+        const trashPhrases = [
+            "ISSO VAI PRECISAR DE UMA NAVE MAIOR!",
+            "ELES VOLTARAM... E SABEM USAR LASERS!",
+            "EFEITOS ESPECIAIS FEITOS COM FITA ISOLANTE!",
+            "NINGUÉM OUVE SUAS MORDIDAS NO ESPAÇO!",
+            "ALERTA DE TORNADO DE BARBATANAS!",
+            "O ORÇAMENTO ACABOU, MAS OS TUBARÕES NÃO!"
+        ];
+
+        function getRating(score) {
+            if (score < 300) return "ISCA DE TUBARÃO (Figurante de 5 Segundos)";
+            if (score < 800) return "PILOTO DE FITA VHS (Rebobinador Oficial)";
+            if (score < 1600) return "HERÓI DO CINEMA TRASH (Astro de Locadora)";
+            return "LENDA DO CINEMA B (Diretor Cult Imortal!)";
+        }
+
+        function initStars() {
+            bgStars = [];
+            for (let i = 0; i < 65; i++) {
+                bgStars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() * 3 + 1,
+                    speed: Math.random() * 5 + 1.5,
+                    color: Math.random() > 0.85 ? "#ff007f" : (Math.random() > 0.85 ? "#00ffff" : "#ffffff")
+                });
+            }
+        }
+
+        // --- FUNÇÃO AUXILIAR PARA DESENHAR TUBARÕES REALISTAS ESTILO ARCADE ---
+        function drawSharkSprite(ctx, options) {
+            const {
+                scale = 1,
+                bodyColor = "#00ff66",
+                bellyColor = "#ccffdd",
+                outlineColor = "#ffff00",
+                finColor = "#00cc55",
+                tailWag = 0,
+                jawOpen = 0.25,
+                variant = 'hammer'
+            } = options;
+
+            ctx.save();
+            ctx.scale(scale, scale);
+
+            // 1. Nadadeira Caudal (Cauda de Tubarão articulada abanando)
+            ctx.save();
+            ctx.translate(32, 0);
+            ctx.rotate(tailWag);
+            ctx.fillStyle = finColor;
+            ctx.strokeStyle = outlineColor;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, -4);
+            ctx.lineTo(24, -22); // Lobo superior maior (típico de tubarão)
+            ctx.lineTo(14, 0);
+            ctx.lineTo(20, 16);  // Lobo inferior menor
+            ctx.lineTo(0, 4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            // 2. Nadadeira Dorsal Clássica
+            ctx.fillStyle = finColor;
+            ctx.strokeStyle = outlineColor;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-4, -13);
+            ctx.quadraticCurveTo(6, -34, 15, -34);
+            ctx.quadraticCurveTo(10, -20, 14, -12);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 3. Pequena Nadadeira Pélvica / Anal
+            ctx.beginPath();
+            ctx.moveTo(14, 11);
+            ctx.lineTo(22, 19);
+            ctx.lineTo(24, 9);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 4. Corpo Hidrodinâmico + Cabeça Superior
+            ctx.fillStyle = bodyColor;
+            ctx.strokeStyle = outlineColor;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(-38, -2); // Ponta do focinho (olhando para a esquerda)
+            ctx.quadraticCurveTo(-22, -16, 4, -14);
+            ctx.quadraticCurveTo(22, -11, 34, -4);
+            ctx.lineTo(34, 4);
+            ctx.quadraticCurveTo(20, 12, 2, 13);
+            // Abertura da boca
+            ctx.lineTo(-14, 10 + jawOpen * 14);
+            ctx.lineTo(-18, 3);
+            ctx.lineTo(-36, 2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 5. Barriga Clara (Contra-sombreamento de tubarão)
+            ctx.fillStyle = bellyColor;
+            ctx.beginPath();
+            ctx.moveTo(-16, 3);
+            ctx.quadraticCurveTo(4, 11, 30, 3);
+            ctx.quadraticCurveTo(10, 8, -14, 4);
+            ctx.closePath();
+            ctx.fill();
+
+            // 6. Mandíbula Inferior + Dentes Serrilhados
+            ctx.save();
+            ctx.translate(-14, 4);
+            ctx.rotate(-jawOpen * 0.45);
+            // Mandíbula
+            ctx.fillStyle = bodyColor;
+            ctx.strokeStyle = outlineColor;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-18, 3);
+            ctx.lineTo(-14, 9);
+            ctx.lineTo(2, 7);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Dentes inferiores
+            ctx.fillStyle = "#ffffff";
+            for (let t = -15; t <= -3; t += 4) {
+                ctx.beginPath();
+                ctx.moveTo(t, 2);
+                ctx.lineTo(t + 2, -2);
+                ctx.lineTo(t + 4, 2);
+                ctx.fill();
+            }
+            ctx.restore();
+
+            // Dentes superiores
+            ctx.fillStyle = "#ffffff";
+            for (let t = -33; t <= -17; t += 4) {
+                ctx.beginPath();
+                ctx.moveTo(t, 2);
+                ctx.lineTo(t + 2, 6);
+                ctx.lineTo(t + 4, 2);
+                ctx.fill();
+            }
+
+            // 7. Fendas Branquiais (3 guelras)
+            ctx.strokeStyle = "#003311";
+            ctx.lineWidth = 2;
+            for (let g = 0; g < 3; g++) {
+                ctx.beginPath();
+                ctx.moveTo(-4 + g * 4, -4);
+                ctx.quadraticCurveTo(-5 + g * 4, 1, -3 + g * 4, 5);
+                ctx.stroke();
+            }
+
+            // 8. Nadadeira Peitoral Lateral
+            ctx.fillStyle = finColor;
+            ctx.strokeStyle = outlineColor;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-4, 6);
+            ctx.lineTo(6, 23);
+            ctx.lineTo(13, 8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 9. Detalhes Específicos por Tipo de Tubarão Trash
+            if (variant === 'hammer') {
+                // Cabeça em "T" do Tubarão-Martelo com olhos nas pontas
+                ctx.fillStyle = bodyColor;
+                ctx.strokeStyle = outlineColor;
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.roundRect(-44, -18, 12, 32, 4);
+                ctx.fill();
+                ctx.stroke();
+
+                // Olho na ponta superior e inferior do martelo
+                ctx.fillStyle = "#ffff00";
+                ctx.beginPath();
+                ctx.arc(-38, -14, 3.5, 0, Math.PI * 2);
+                ctx.arc(-38, 10, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "#ff0000";
+                ctx.beginPath();
+                ctx.arc(-39, -14, 1.5, 0, Math.PI * 2);
+                ctx.arc(-39, 10, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (variant === 'laser') {
+                // Visor Cibernético estilo Ciclope / Exterminador
+                ctx.fillStyle = "#222";
+                ctx.strokeStyle = "#00ffff";
+                ctx.lineWidth = 1.5;
+                ctx.fillRect(-31, -10, 14, 7);
+                ctx.strokeRect(-31, -10, 14, 7);
+
+                // Lente vermelha brilhante
+                ctx.fillStyle = "#ff0033";
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = "#ff0033";
+                ctx.fillRect(-30, -8, 10, 3);
+                ctx.shadowBlur = 0;
+
+                // Antena metálica na cabeça
+                ctx.strokeStyle = "#00ffff";
+                ctx.beginPath();
+                ctx.moveTo(-18, -11);
+                ctx.lineTo(-14, -22);
+                ctx.stroke();
+                ctx.fillStyle = "#ff007f";
+                ctx.beginPath();
+                ctx.arc(-14, -22, 3, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (variant === 'tornado') {
+                // Olho raivoso
+                ctx.fillStyle = "#ffff00";
+                ctx.beginPath();
+                ctx.arc(-24, -6, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#000";
+                ctx.beginPath();
+                ctx.arc(-25, -6, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Vórtice de Tornado Neon girando ao redor do tubarão
+                ctx.strokeStyle = "rgba(0, 255, 255, 0.75)";
+                ctx.lineWidth = 2.5;
+                for (let r = 0; r < 4; r++) {
+                    const yOff = -26 + r * 17;
+                    const rx = 28 - r * 5 + Math.sin(gameFrame * 0.35 + r) * 5;
+                    ctx.beginPath();
+                    ctx.ellipse(2, yOff, Math.max(8, rx), 5, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            } else if (variant === 'boss') {
+                // Placas de armadura metálica no Megalodon Ciborgue
+                ctx.strokeStyle = "#00ffff";
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(-10, -13);
+                ctx.lineTo(-6, 4);
+                ctx.lineTo(14, 4);
+                ctx.lineTo(18, -10);
+                ctx.stroke();
+
+                // Parafusos neon na blindagem
+                ctx.fillStyle = "#ffff00";
+                ctx.fillRect(-7, -9, 2, 2);
+                ctx.fillRect(12, -8, 2, 2);
+
+                // Olho biônico gigante
+                ctx.fillStyle = "#000";
+                ctx.beginPath();
+                ctx.arc(-23, -6, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#ff0000";
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = "#ff0000";
+                ctx.beginPath();
+                ctx.arc(-24, -6, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+
+                // Serra Elétrica Gigante acoplada no focinho
+                ctx.fillStyle = "#ffff00";
+                ctx.strokeStyle = "#000";
+                ctx.lineWidth = 1.5;
+                ctx.fillRect(-62, -6, 26, 7);
+                ctx.strokeRect(-62, -6, 26, 7);
+
+                // Dentes da serra girando
+                ctx.fillStyle = "#ff0033";
+                for (let s = 0; s < 5; s++) {
+                    const sx = -61 + s * 5 + (gameFrame % 3);
+                    ctx.beginPath();
+                    ctx.moveTo(sx, -6);
+                    ctx.lineTo(sx + 2.5, -10);
+                    ctx.lineTo(sx + 5, -6);
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.moveTo(sx, 1);
+                    ctx.lineTo(sx + 2.5, 5);
+                    ctx.lineTo(sx + 5, 1);
+                    ctx.fill();
+                }
+            }
+
+            ctx.restore();
+        }
+
+        class Player {
+            constructor() {
+                this.x = 80;
+                this.y = canvas.height / 2;
+                this.width = 45;
+                this.height = 30;
+                this.speed = 6;
+                this.health = 100;
+                this.powerup = null;
+                this.powerupTimer = 0;
+            }
+
+            update() {
+                let movedByKey = false;
+                if (keys['ArrowUp'] || keys['KeyW']) { this.y -= this.speed; movedByKey = true; }
+                if (keys['ArrowDown'] || keys['KeyS']) { this.y += this.speed; movedByKey = true; }
+                if (keys['ArrowLeft'] || keys['KeyA']) { this.x -= this.speed; movedByKey = true; }
+                if (keys['ArrowRight'] || keys['KeyD']) { this.x += this.speed; movedByKey = true; }
+
+                if (movedByKey) isUsingMouse = false;
+
+                if (isUsingMouse) {
+                    let dy = mouseY - this.y;
+                    let dx = (mouseX - 20) - this.x;
+                    this.x += dx * 0.14;
+                    this.y += dy * 0.14;
+                }
+
+                if (this.x < 20) this.x = 20;
+                if (this.x > canvas.width - this.width - 15) this.x = canvas.width - this.width - 15;
+                if (this.y < 45) this.y = 45;
+                if (this.y > canvas.height - this.height - 15) this.y = canvas.height - this.height - 15;
+
+                if (this.powerup) {
+                    this.powerupTimer--;
+                    if (this.powerupTimer <= 0) {
+                        this.powerup = null;
+                    }
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                // Nave Caça Espacial Trash Neon
+                ctx.fillStyle = "#ff007f";
+                ctx.strokeStyle = "#00ffff";
+                ctx.lineWidth = 2.5;
+
+                ctx.beginPath();
+                ctx.moveTo(0, -8);
+                ctx.lineTo(14, -15);
+                ctx.lineTo(46, 0);
+                ctx.lineTo(14, 15);
+                ctx.lineTo(0, 8);
+                ctx.lineTo(6, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Cabine Amarelo Alerta
+                ctx.fillStyle = "#ffff00";
+                ctx.beginPath();
+                ctx.ellipse(22, 0, 8, 4, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Propulsor
+                ctx.fillStyle = gameFrame % 4 < 2 ? "#00ffff" : "#ffff00";
+                ctx.beginPath();
+                ctx.moveTo(2, -5);
+                ctx.lineTo(-14 - (Math.random() * 10), 0);
+                ctx.lineTo(2, 5);
+                ctx.closePath();
+                ctx.fill();
+
+                // Escudo de Motosserras Giratórias
+                if (this.powerup === 'chainsaw') {
+                    ctx.save();
+                    ctx.translate(20, 0);
+                    ctx.strokeStyle = "#ffff00";
+                    ctx.fillStyle = "#ff0033";
+                    ctx.lineWidth = 2;
+                    let radius = 48;
+                    let numTeeth = 18;
+                    let spin = (gameFrame * 0.25) % (Math.PI * 2);
+                    ctx.beginPath();
+                    for (let i = 0; i < numTeeth * 2; i++) {
+                        let angle = (i / numTeeth) * Math.PI + spin;
+                        let r = (i % 2 === 0) ? radius : radius - 9;
+                        let tx = Math.cos(angle) * r;
+                        let ty = Math.sin(angle) * r;
+                        if (i === 0) ctx.moveTo(tx, ty);
+                        else ctx.lineTo(tx, ty);
+                    }
+                    ctx.closePath();
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                ctx.restore();
+            }
+
+            shoot() {
+                if (this.powerup === 'triple') {
+                    bullets.push(new Bullet(this.x + this.width, this.y, 11, 0, true));
+                    bullets.push(new Bullet(this.x + this.width, this.y - 8, 10, -2.2, true));
+                    bullets.push(new Bullet(this.x + this.width, this.y + 8, 10, 2.2, true));
+                } else {
+                    bullets.push(new Bullet(this.x + this.width, this.y, 13, 0, false));
+                }
+                playSound('laser');
+            }
+        }
+
+        class Bullet {
+            constructor(x, y, vx, vy, isHarpoon = false) {
+                this.x = x;
+                this.y = y;
+                this.vx = vx;
+                this.vy = vy;
+                this.isHarpoon = isHarpoon;
+                this.width = isHarpoon ? 26 : 16;
+                this.height = isHarpoon ? 6 : 4;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+            }
+
+            draw() {
+                if (this.isHarpoon) {
+                    ctx.fillStyle = "#c07a3e";
+                    ctx.fillRect(this.x, this.y - 1.5, this.width, 3);
+                    ctx.fillStyle = "#ffff00";
+                    ctx.beginPath();
+                    ctx.moveTo(this.x + this.width + 4, this.y);
+                    ctx.lineTo(this.x + this.width - 6, this.y - 5);
+                    ctx.lineTo(this.x + this.width - 3, this.y);
+                    ctx.lineTo(this.x + this.width - 6, this.y + 5);
+                    ctx.closePath();
+                    ctx.fill();
+                } else {
+                    ctx.fillStyle = "#00ffff";
+                    ctx.shadowBlur = 8;
+                    ctx.shadowColor = "#00ffff";
+                    ctx.fillRect(this.x, this.y - 2, this.width, this.height);
+                    ctx.shadowBlur = 0;
+                }
+            }
+        }
+
+        class Enemy {
+            constructor(type, x, y) {
+                this.type = type;
+                this.x = x || canvas.width + 60;
+                this.y = y || Math.random() * (canvas.height - 130) + 65;
+                this.health = 1;
+                this.maxHealth = 1;
+                this.vx = -3;
+                this.vy = 0;
+                this.width = 75;
+                this.height = 42;
+                this.shootCooldown = Math.random() * 50 + 40;
+                this.animOffset = Math.random() * 10;
+                
+                if (type === 'hammer') {
+                    this.health = 1;
+                    this.maxHealth = 1;
+                    this.vx = -5.2;
+                } else if (type === 'laser') {
+                    this.health = 3;
+                    this.maxHealth = 3;
+                    this.vx = -2.4;
+                } else if (type === 'tornado') {
+                    this.health = 7;
+                    this.maxHealth = 7;
+                    this.width = 85;
+                    this.height = 55;
+                    this.vx = -1.6;
+                } else if (type === 'boss') {
+                    this.health = 65;
+                    this.maxHealth = 65;
+                    this.width = 210;
+                    this.height = 120;
+                    this.vx = -1.2;
+                    this.x = canvas.width + 130;
+                    this.y = canvas.height / 2;
+                }
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+
+                if (this.type === 'hammer') {
+                    // Leve inclinação na direção da nave
+                    if (player && this.x > player.x) {
+                        this.y += Math.sign(player.y - this.y) * 0.6;
+                    }
+                } else if (this.type === 'laser') {
+                    if (this.x < canvas.width - 240 && this.vx < 0) {
+                        this.vx = 0;
+                    }
+                    this.shootCooldown--;
+                    if (this.shootCooldown <= 0) {
+                        enemyBullets.push({
+                            x: this.x - 28,
+                            y: this.y - 6,
+                            vx: -6.5,
+                            vy: 0
+                        });
+                        playSound('enemyLaser');
+                        this.shootCooldown = 85;
+                    }
+                } else if (this.type === 'tornado') {
+                    this.vy = Math.sin((gameFrame + this.animOffset) * 0.06) * 2.4;
+                    
+                    let dx = this.x - player.x;
+                    let dy = this.y - player.y;
+                    let dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 320 && dist > 10) {
+                        player.x += (dx / dist) * 0.7;
+                        player.y += (dy / dist) * 0.7;
+                    }
+                } else if (this.type === 'boss') {
+                    if (this.x < canvas.width - 170) {
+                        this.vx = 0;
+                    }
+                    this.vy = Math.sin(gameFrame * 0.025) * 3.2;
+
+                    this.shootCooldown--;
+                    if (this.shootCooldown <= 0) {
+                        enemyBullets.push({ x: this.x - 50, y: this.y - 20, vx: -6.5, vy: -1.8 });
+                        enemyBullets.push({ x: this.x - 50, y: this.y + 10, vx: -6.5, vy: 0 });
+                        enemyBullets.push({ x: this.x - 50, y: this.y + 30, vx: -6.5, vy: 1.8 });
+                        playSound('enemyLaser');
+                        
+                        if (Math.random() > 0.4) {
+                            enemies.push(new Enemy('hammer', this.x - 40, this.y + 20));
+                        }
+                        this.shootCooldown = 95;
+                    }
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                const wagSpeed = this.type === 'hammer' ? 0.35 : 0.22;
+                const tailWag = Math.sin((gameFrame + this.animOffset) * wagSpeed) * 0.32;
+                const jawOpen = 0.25 + Math.abs(Math.sin((gameFrame + this.animOffset) * 0.12)) * 0.45;
+
+                if (this.type === 'hammer') {
+                    drawSharkSprite(ctx, {
+                        scale: 0.95,
+                        bodyColor: "#00ff66",
+                        bellyColor: "#d9ffea",
+                        outlineColor: "#ffff00",
+                        finColor: "#00cc55",
+                        tailWag,
+                        jawOpen,
+                        variant: 'hammer'
+                    });
+                } else if (this.type === 'laser') {
+                    drawSharkSprite(ctx, {
+                        scale: 1.05,
+                        bodyColor: "#ff007f",
+                        bellyColor: "#ffcce6",
+                        outlineColor: "#00ffff",
+                        finColor: "#cc0066",
+                        tailWag,
+                        jawOpen,
+                        variant: 'laser'
+                    });
+                } else if (this.type === 'tornado') {
+                    drawSharkSprite(ctx, {
+                        scale: 1.15,
+                        bodyColor: "#aa00ff",
+                        bellyColor: "#eebbff",
+                        outlineColor: "#00ffff",
+                        finColor: "#7700cc",
+                        tailWag: tailWag * 1.6,
+                        jawOpen: 0.65,
+                        variant: 'tornado'
+                    });
+                } else if (this.type === 'boss') {
+                    drawSharkSprite(ctx, {
+                        scale: 2.5,
+                        bodyColor: "#4b5563",
+                        bellyColor: "#9ca3af",
+                        outlineColor: "#ff007f",
+                        finColor: "#374151",
+                        tailWag: tailWag * 0.7,
+                        jawOpen,
+                        variant: 'boss'
+                    });
+
+                    // Barra de vida do Chefão acima dele
+                    const barW = 140;
+                    const hpPct = Math.max(0, this.health / this.maxHealth);
+                    ctx.fillStyle = "#000";
+                    ctx.fillRect(-barW / 2, -88, barW, 10);
+                    ctx.strokeStyle = "#ffff00";
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(-barW / 2, -88, barW, 10);
+                    ctx.fillStyle = "#ff007f";
+                    ctx.fillRect(-barW / 2 + 2, -86, (barW - 4) * hpPct, 6);
+                }
+
+                ctx.restore();
+            }
+        }
+
+        class PowerUp {
+            constructor() {
+                this.x = canvas.width + 20;
+                this.y = Math.random() * (canvas.height - 120) + 60;
+                this.type = Math.random() < 0.35 ? 'heal' : (Math.random() < 0.5 ? 'triple' : 'chainsaw');
+                this.width = 26;
+                this.height = 26;
+            }
+
+            update() {
+                this.x -= 2.4;
+                this.y += Math.sin(gameFrame * 0.08) * 1.2;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                // Aura pulsante
+                ctx.strokeStyle = gameFrame % 8 < 4 ? "#ffff00" : "#00ffff";
+                ctx.lineWidth = 2;
+                ctx.strokeRect(-15, -13, 30, 26);
+
+                if (this.type === 'heal') {
+                    // Lata de Sardinha Radioativa
+                    ctx.fillStyle = "#00ff66";
+                    ctx.fillRect(-12, -8, 24, 16);
+                    ctx.fillStyle = "#000";
+                    ctx.font = "7px 'Press Start 2P'";
+                    ctx.fillText("+HP", -11, 3);
+                } else if (this.type === 'triple') {
+                    // Tiro Triplo de Arpão
+                    ctx.fillStyle = "#00ffff";
+                    ctx.beginPath();
+                    ctx.moveTo(0, -10);
+                    ctx.lineTo(10, 7);
+                    ctx.lineTo(-10, 7);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.fillStyle = "#000";
+                    ctx.font = "8px 'Press Start 2P'";
+                    ctx.fillText("3X", -7, 5);
+                } else {
+                    // Motosserra Espacial
+                    ctx.fillStyle = "#ff007f";
+                    ctx.fillRect(-11, -6, 15, 12);
+                    ctx.fillStyle = "#ffff00";
+                    ctx.fillRect(4, -3, 9, 6);
+                }
+
+                ctx.restore();
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 9;
+                this.vy = (Math.random() - 0.5) * 9;
+                this.color = color || "#ff007f";
+                this.size = Math.random() * 4 + 3;
+                this.life = 18 + Math.random() * 16;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life--;
+            }
+
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.size, this.size);
+            }
+        }
+
+        class ComicText {
+            constructor(text, x, y) {
+                this.text = text;
+                this.x = Math.min(canvas.width - 110, Math.max(20, x));
+                this.y = Math.max(40, y);
+                this.life = 32;
+            }
+
+            update() {
+                this.y -= 1.2;
+                this.life--;
+            }
+
+            draw() {
+                ctx.font = "13px 'Press Start 2P'";
+                ctx.fillStyle = gameFrame % 4 < 2 ? "#ffff00" : "#00ffff";
+                ctx.strokeStyle = "#ff007f";
+                ctx.lineWidth = 4;
+                ctx.strokeText(this.text, this.x, this.y);
+                ctx.fillText(this.text, this.x, this.y);
+            }
+        }
+
+        function spawnEntities() {
+            const spawnInterval = Math.max(45, 90 - Math.floor(score / 250) * 5);
+            if (gameFrame % spawnInterval === 0 && !bossSpawned) {
+                let r = Math.random();
+                let type = 'hammer';
+                if (r > 0.72) type = 'laser';
+                else if (r > 0.48) type = 'tornado';
+
+                enemies.push(new Enemy(type));
+            }
+
+            if (score >= nextBossScore && !bossSpawned) {
+                bossSpawned = true;
+                nextBossScore += 1000;
+                enemies.push(new Enemy('boss'));
+                triggerAlert("ALERTA: MEGALODON CIBORGUE CHEGOU!");
+            }
+
+            if (gameFrame % 270 === 0) {
+                items.push(new PowerUp());
+            }
+        }
+
+        function triggerAlert(text) {
+            trashBanner.innerText = text;
+            trashBanner.style.display = 'block';
+            setTimeout(() => { trashBanner.style.display = 'none'; }, 3000);
+        }
+
+        function addScore(points) {
+            score += points;
+            scoreVal.innerText = String(score).padStart(4, '0');
+            if (score >= nextBannerScore) {
+                nextBannerScore += 500;
+                if (!bossSpawned) {
+                    triggerAlert(trashPhrases[Math.floor(Math.random() * trashPhrases.length)]);
+                }
+            }
+        }
+
+        function detectCollisions() {
+            for (let b = bullets.length - 1; b >= 0; b--) {
+                for (let e = enemies.length - 1; e >= 0; e--) {
+                    if (checkCenteredCollision(bullets[b], enemies[e])) {
+                        enemies[e].health--;
+                        
+                        for (let p = 0; p < 5; p++) {
+                            particles.push(new Particle(bullets[b].x, bullets[b].y, "#00ff66"));
+                        }
+
+                        if (!bullets[b].isHarpoon) {
+                            bullets.splice(b, 1);
+                        }
+
+                        if (enemies[e].health <= 0) {
+                            const textChoices = ["BOOM!", "ZAP!", "CHOMP!", "CRUNCH!", "SPLASH!"];
+                            comicTexts.push(new ComicText(textChoices[Math.floor(Math.random() * textChoices.length)], enemies[e].x - 20, enemies[e].y));
+                            
+                            if (enemies[e].type === 'boss') {
+                                addScore(400);
+                                bossSpawned = false;
+                                screenFlash = 10;
+                                triggerAlert("MEGALODON TRANSFORMADO EM SASHIMI!");
+                            } else if (enemies[e].type === 'tornado') {
+                                addScore(100);
+                            } else if (enemies[e].type === 'laser') {
+                                addScore(75);
+                            } else {
+                                addScore(50);
+                            }
+
+                            for (let p = 0; p < 22; p++) {
+                                particles.push(new Particle(enemies[e].x, enemies[e].y, p % 2 === 0 ? "#ffff00" : "#ff007f"));
+                            }
+                            
+                            playSound('explosion');
+                            enemies.splice(e, 1);
+                        }
+                        break;
+                    }
+                }
+            }
+
+            for (let e = enemies.length - 1; e >= 0; e--) {
+                if (checkCenteredCollision(player, enemies[e])) {
+                    if (player.powerup === 'chainsaw') {
+                        if (enemies[e].type !== 'boss') {
+                            comicTexts.push(new ComicText("SERRADO!", enemies[e].x, enemies[e].y));
+                            for (let p = 0; p < 15; p++) particles.push(new Particle(enemies[e].x, enemies[e].y, "#ffff00"));
+                            enemies.splice(e, 1);
+                            addScore(50);
+                            playSound('explosion');
+                        } else if (gameFrame % 12 === 0) {
+                            enemies[e].health--;
+                            particles.push(new Particle(player.x + 30, player.y, "#ffff00"));
+                        }
+                    } else {
+                        player.health -= 20;
+                        playSound('hit');
+                        comicTexts.push(new ComicText("NHAC!", player.x, player.y - 15));
+                        for (let p = 0; p < 12; p++) particles.push(new Particle(player.x, player.y, "#ff007f"));
+                        if (enemies[e].type !== 'boss') {
+                            enemies.splice(e, 1);
+                        } else {
+                            player.x = Math.max(25, player.x - 60);
+                        }
+                    }
+                }
+            }
+
+            for (let eb = enemyBullets.length - 1; eb >= 0; eb--) {
+                const bulletBox = { x: enemyBullets[eb].x, y: enemyBullets[eb].y, width: 12, height: 6 };
+                if (checkCenteredCollision(bulletBox, player)) {
+                    if (player.powerup !== 'chainsaw') {
+                        player.health -= 10;
+                        playSound('hit');
+                        for (let p = 0; p < 6; p++) particles.push(new Particle(player.x, player.y, "#ff007f"));
+                    }
+                    enemyBullets.splice(eb, 1);
+                }
+            }
+
+            for (let i = items.length - 1; i >= 0; i--) {
+                if (checkCenteredCollision(player, items[i])) {
+                    playSound('item');
+                    if (items[i].type === 'heal') {
+                        player.health = Math.min(100, player.health + 35);
+                        comicTexts.push(new ComicText("+ENERGIA!", player.x, player.y - 15));
+                    } else {
+                        player.powerup = items[i].type;
+                        player.powerupTimer = 450;
+                        comicTexts.push(new ComicText(items[i].type === 'triple' ? "ARPÕES!" : "MOTOSSERRA!", player.x, player.y - 15));
+                    }
+                    items.splice(i, 1);
+                }
+            }
+
+            if (player.health <= 0) {
+                gameOver();
+            }
+        }
+
+        function checkCenteredCollision(a, b) {
+            if (!a || !b) return false;
+            const ax = a.x;
+            const ay = a.y;
+            const bx = b.x;
+            const by = b.y;
+            return Math.abs(ax - bx) * 2 < (a.width + b.width) * 0.75 &&
+                   Math.abs(ay - by) * 2 < (a.height + b.height) * 0.75;
+        }
+
+        function activateSharkRepellent() {
+            if (repellentCharge >= 100) {
+                playSound('repellent');
+                screenFlash = 12;
+                triggerAlert("SPRAY REPELENTE DE TUBARÃO!");
+                
+                for (let e = enemies.length - 1; e >= 0; e--) {
+                    for (let p = 0; p < 18; p++) particles.push(new Particle(enemies[e].x, enemies[e].y, "#00ffff"));
+                    comicTexts.push(new ComicText("TSCHHH!", enemies[e].x, enemies[e].y));
+                    if (enemies[e].type === 'boss') {
+                        enemies[e].health -= 25;
+                        if (enemies[e].health <= 0) {
+                            addScore(400);
+                            bossSpawned = false;
+                            enemies.splice(e, 1);
+                        }
+                    } else {
+                        addScore(40);
+                        enemies.splice(e, 1);
+                    }
+                }
+                enemyBullets = [];
+                repellentCharge = 0;
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (e.code === 'Space' && state === 'PLAYING') {
+                e.preventDefault();
+                player.shoot();
+            }
+            if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && state === 'PLAYING') {
+                activateSharkRepellent();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            let rect = canvas.getBoundingClientRect();
+            mouseX = (e.clientX - rect.left) * (canvas.width / rect.width);
+            mouseY = (e.clientY - rect.top) * (canvas.height / rect.height);
+            isUsingMouse = true;
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+            if (state !== 'PLAYING') return;
+            if (e.button === 0) player.shoot();
+            if (e.button === 2) activateSharkRepellent();
+        });
+
+        function startGame() {
+            state = 'PLAYING';
+            score = 0;
+            nextBossScore = 1000;
+            nextBannerScore = 500;
+            scoreVal.innerText = "0000";
+            repellentCharge = 100;
+            bossSpawned = false;
+
+            player = new Player();
+            bullets = [];
+            enemies = [];
+            enemyBullets = [];
+            items = [];
+            particles = [];
+            comicTexts = [];
+            initStars();
+
+            menuScreen.style.display = 'none';
+            gameoverScreen.style.display = 'none';
+            hud.style.display = 'flex';
+        }
+
+        function gameOver() {
+            state = 'GAMEOVER';
+            hud.style.display = 'none';
+            gameoverScreen.style.display = 'flex';
+            document.getElementById('final-score').innerText = score;
+            
+            if (score > hiScore) {
+                hiScore = score;
+                localStorage.setItem('astroSharkHiScore', hiScore);
+                document.getElementById('hi-score-val').innerText = String(hiScore).padStart(4, '0');
+            }
+            document.getElementById('best-score').innerText = hiScore;
+            document.getElementById('rating-title').innerText = getRating(score);
+            playSound('explosion');
+        }
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            startGame();
+        });
+        document.getElementById('restart-btn').addEventListener('click', () => {
+            startGame();
+        });
+
+        function loop() {
+            gameFrame++;
+
+            ctx.fillStyle = '#050505';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Flash neon da bomba repelente
+            if (screenFlash > 0) {
+                ctx.fillStyle = `rgba(0, 255, 255, ${screenFlash * 0.04})`;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                screenFlash--;
+            }
+
+            bgStars.forEach(star => {
+                star.x -= star.speed;
+                if (star.x < 0) {
+                    star.x = canvas.width;
+                    star.y = Math.random() * canvas.height;
+                }
+                ctx.fillStyle = star.color;
+                ctx.fillRect(star.x, star.y, star.size, star.size);
+            });
+
+            if (state === 'PLAYING') {
+                spawnEntities();
+
+                if (repellentCharge < 100) repellentCharge += 0.22;
+                repellentBar.style.width = `${repellentCharge}%`;
+
+                player.update();
+                player.draw();
+
+                healthBar.style.width = `${Math.max(0, player.health)}%`;
+
+                for (let b = bullets.length - 1; b >= 0; b--) {
+                    bullets[b].update();
+                    bullets[b].draw();
+                    if (bullets[b].x > canvas.width + 20) bullets.splice(b, 1);
+                }
+
+                for (let e = enemies.length - 1; e >= 0; e--) {
+                    enemies[e].update();
+                    enemies[e].draw();
+                    if (enemies[e].x < -enemies[e].width - 40) enemies.splice(e, 1);
+                }
+
+                for (let eb = enemyBullets.length - 1; eb >= 0; eb--) {
+                    enemyBullets[eb].x += enemyBullets[eb].vx;
+                    enemyBullets[eb].y += enemyBullets[eb].vy;
+                    
+                    ctx.fillStyle = "#ff0033";
+                    ctx.shadowBlur = 8;
+                    ctx.shadowColor = "#ff0033";
+                    ctx.fillRect(enemyBullets[eb].x, enemyBullets[eb].y - 2, 14, 4);
+                    ctx.shadowBlur = 0;
+
+                    if (enemyBullets[eb].x < -20) enemyBullets.splice(eb, 1);
+                }
+
+                for (let i = items.length - 1; i >= 0; i--) {
+                    items[i].update();
+                    items[i].draw();
+                    if (items[i].x < -30) items.splice(i, 1);
+                }
+
+                detectCollisions();
+            }
+
+            for (let p = particles.length - 1; p >= 0; p--) {
+                particles[p].update();
+                particles[p].draw();
+                if (particles[p].life <= 0) particles.splice(p, 1);
+            }
+
+            for (let c = comicTexts.length - 1; c >= 0; c--) {
+                comicTexts[c].update();
+                comicTexts[c].draw();
+                if (comicTexts[c].life <= 0) comicTexts.splice(c, 1);
+            }
+
+            requestAnimationFrame(loop);
+        }
+
+        initStars();
+        loop();
+    </script>
+</body>
+</html>

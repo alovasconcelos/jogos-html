@@ -1,0 +1,672 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Zumbi Faminto</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: palco único de cemitério à noite. Cabeçalho com placar em cima, canvas 18:11 no centro, dicas de controle embaixo.
+   Design escuro por escolha (jogo noturno): fundo e cores definidos explicitamente. */
+:root {
+  --bg: #0d1310;
+  --panel: #151f19;
+  --line: #243329;
+  --fg: #dbe7d5;
+  --muted: #8da38b;
+  --zombie: #8ccf63;
+  --brain: #ff8fb1;
+  --blood: #d6403a;
+  --display: "Special Elite", "Courier New", monospace;
+  --body: "Space Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--bg); }
+body {
+  margin: 0;
+  color: var(--fg);
+  font-family: var(--body);
+  font-size: 14px;
+  line-height: 1.5;
+  padding-block: 16px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(26px, 6vw, 36px);
+  line-height: 1.1;
+  color: var(--zombie);
+  text-wrap: balance;
+}
+.hud { display: flex; gap: 20px; }
+.stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.label { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.val { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+#score { color: var(--brain); }
+.heart { display: inline-block; margin-right: 3px; font-size: 22px; transition: color .15s, transform .15s; }
+.heart.on { color: var(--blood); }
+.heart.off { color: #3a3f3b; }
+.stage { position: relative; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #000; }
+canvas { display: block; width: 100%; height: auto; aspect-ratio: 18 / 11; touch-action: none; user-select: none; -webkit-user-select: none; }
+.overlay {
+  position: absolute; inset: 0; display: grid; place-items: center; padding: 16px;
+  background: rgba(8, 12, 10, 0.78);
+}
+.panel { max-width: 380px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.panel h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(24px, 5vw, 32px); color: var(--zombie); line-height: 1.1; }
+.panel p { margin: 0; color: var(--fg); }
+button {
+  font: inherit; font-weight: 700; cursor: pointer;
+  background: var(--zombie); color: #0b1a0a; border: 0; border-radius: 4px; padding: 10px 18px;
+}
+button:hover { background: #a2e07a; }
+button:focus-visible { outline: 2px solid var(--brain); outline-offset: 2px; }
+.close-game { margin-left: auto; background: var(--panel); color: var(--fg); border: 1px solid var(--line); }
+.close-game:hover { background: var(--line); }
+.hint { margin: 0; color: var(--muted); font-size: 12px; }
+.hint b { color: var(--fg); font-weight: 700; }
+@media (max-width: 480px) { .hud { gap: 16px; } .val, .heart { font-size: 19px; } }
+</style>
+
+<main class="wrap">
+  <header class="top">
+    <h1>Zumbi Faminto</h1>
+    <div class="hud">
+      <div class="stat"><span class="label">Cérebros</span><span class="val" id="score">0</span></div>
+      <div class="stat"><span class="label">Vidas</span><span class="val" id="lives" aria-live="polite"></span></div>
+      <div class="stat"><span class="label">Recorde</span><span class="val" id="best">0</span></div>
+    </div>
+    <button class="close-game" id="closeGameBtn" type="button">Fechar</button>
+  </header>
+
+  <div class="stage">
+    <canvas id="game" aria-label="Zumbi coletando cérebros enquanto desvia das flechas de um caçador"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="panel">
+        <h2 id="ovTitle">Zumbi Faminto</h2>
+        <p id="ovText">Colete cérebros e desvie das flechas do caçador. Cada flecha na cabeça custa uma vida.</p>
+        <button id="ovBtn" type="button">Começar</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="hint"><b>Mover:</b> setas ou WASD. <b>Celular:</b> arraste o dedo na tela. <b>Pausar:</b> P. As lápides bloqueiam flechas, então use-as de escudo.</p>
+</main>
+
+<script>
+(function () {
+  var W = 720, H = 440;
+  var FONT = '"Special Elite","Courier New",monospace';
+  var canvas = document.getElementById('game');
+  var ctx = canvas.getContext('2d');
+  var scoreEl = document.getElementById('score');
+  var livesEl = document.getElementById('lives');
+  var bestEl = document.getElementById('best');
+  var overlay = document.getElementById('overlay');
+  var ovTitle = document.getElementById('ovTitle');
+  var ovText = document.getElementById('ovText');
+  var ovBtn = document.getElementById('ovBtn');
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- utilidades ---------- */
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function lerpAngle(a, b, t) {
+    var d = ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+    return a + d * t;
+  }
+  function mulberry(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function R(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
+
+  /* ---------- mundo ---------- */
+  var tombs = [
+    { x: 150, y: 110, w: 34, h: 44 },
+    { x: 340, y: 205, w: 34, h: 44 },
+    { x: 530, y: 120, w: 34, h: 44 },
+    { x: 215, y: 315, w: 34, h: 44 },
+    { x: 560, y: 315, w: 34, h: 44 }
+  ];
+
+  function pushOut(o, r) {
+    for (var i = 0; i < tombs.length; i++) {
+      var t = tombs[i];
+      var cx = clamp(o.x, t.x, t.x + t.w);
+      var cy = clamp(o.y, t.y, t.y + t.h);
+      var dx = o.x - cx, dy = o.y - cy, d2 = dx * dx + dy * dy;
+      if (d2 < r * r) {
+        if (d2 > 0.0001) {
+          var d = Math.sqrt(d2);
+          o.x = cx + dx / d * r; o.y = cy + dy / d * r;
+        } else {
+          var l = o.x - t.x, rt = t.x + t.w - o.x, tp = o.y - t.y, b = t.y + t.h - o.y;
+          var m = Math.min(l, rt, tp, b);
+          if (m === l) o.x = t.x - r; else if (m === rt) o.x = t.x + t.w + r;
+          else if (m === tp) o.y = t.y - r; else o.y = t.y + t.h + r;
+        }
+      }
+    }
+  }
+  function nearTomb(x, y, m) {
+    for (var i = 0; i < tombs.length; i++) {
+      var t = tombs[i];
+      if (x > t.x - m && x < t.x + t.w + m && y > t.y - m && y < t.y + t.h + m) return true;
+    }
+    return false;
+  }
+  function inTomb(x, y) { return nearTomb(x, y, 0); }
+
+  function rayRect(ox, oy, dx, dy, t) {
+    var tmin = -Infinity, tmax = Infinity, t1, t2, tmp;
+    if (Math.abs(dx) < 1e-9) { if (ox < t.x || ox > t.x + t.w) return Infinity; }
+    else {
+      t1 = (t.x - ox) / dx; t2 = (t.x + t.w - ox) / dx;
+      if (t1 > t2) { tmp = t1; t1 = t2; t2 = tmp; }
+      tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2);
+    }
+    if (Math.abs(dy) < 1e-9) { if (oy < t.y || oy > t.y + t.h) return Infinity; }
+    else {
+      t1 = (t.y - oy) / dy; t2 = (t.y + t.h - oy) / dy;
+      if (t1 > t2) { tmp = t1; t1 = t2; t2 = tmp; }
+      tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2);
+    }
+    if (tmax < 0 || tmin > tmax) return Infinity;
+    return tmin >= 0 ? tmin : 0;
+  }
+  function rayDist(ox, oy, ang, max) {
+    var dx = Math.cos(ang), dy = Math.sin(ang), best = max;
+    for (var i = 0; i < tombs.length; i++) {
+      var d = rayRect(ox, oy, dx, dy, tombs[i]);
+      if (d < best) best = d;
+    }
+    return best;
+  }
+
+  /* ---------- fundo pré-renderizado ---------- */
+  var bg = document.createElement('canvas');
+  bg.width = W * 2; bg.height = H * 2;
+  (function () {
+    var g = bg.getContext('2d');
+    g.scale(2, 2);
+    var rnd = mulberry(1313);
+    g.fillStyle = '#16231b'; g.fillRect(0, 0, W, H);
+    var i;
+    for (i = 0; i < 26; i++) {
+      g.fillStyle = rnd() > 0.5 ? 'rgba(10,18,13,0.45)' : 'rgba(34,52,40,0.35)';
+      g.beginPath(); g.ellipse(rnd() * W, rnd() * H, 30 + rnd() * 60, 14 + rnd() * 26, 0, 0, 7); g.fill();
+    }
+    for (i = 0; i < 140; i++) {
+      var x = rnd() * W, y = rnd() * H;
+      g.fillStyle = rnd() > 0.5 ? '#25402d' : '#1d3224';
+      g.fillRect(x, y, 1, 4 + rnd() * 3); g.fillRect(x + 2, y + 1, 1, 3 + rnd() * 3);
+    }
+    for (i = 0; i < 7; i++) {
+      var bx = 30 + rnd() * (W - 60), by = 40 + rnd() * (H - 70);
+      g.fillStyle = '#9aa598';
+      g.fillRect(bx, by, 9, 2); g.fillRect(bx - 1, by - 1, 2, 4); g.fillRect(bx + 8, by - 1, 2, 4);
+    }
+    g.fillStyle = 'rgba(226,236,214,0.10)'; g.beginPath(); g.arc(70, 52, 38, 0, 7); g.fill();
+    g.fillStyle = 'rgba(226,236,214,0.45)'; g.beginPath(); g.arc(70, 52, 20, 0, 7); g.fill();
+    var vg = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.95);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');
+    g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  })();
+
+  /* ---------- estado ---------- */
+  var BEST_KEY = 'zumbi-faminto-best';
+  var S = { mode: 'menu', score: 0, lives: 3, best: 0, level: 0, t: 0, flash: 0, shake: 0, overT: 0 };
+  try { S.best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { S.best = 0; }
+  var z = { x: W / 2, y: H - 80, face: 1, anim: 0, inv: 0, stuck: null, moving: false };
+  var h = { x: W - 70, y: 90, aim: Math.PI, state: 'move', timer: 0, aimTotal: 1, tx: W - 70, ty: 90, walk: 0 };
+  var arrows = [], brains = [], parts = [], texts = [];
+  var LOCK = 0.28;
+
+  var keys = { left: false, right: false, up: false, down: false };
+  var ptr = { active: false, type: 'mouse', x: 0, y: 0, ox: 0, oy: 0 };
+
+  function setHud() {
+    scoreEl.textContent = S.score;
+    bestEl.textContent = S.best;
+    var s = '';
+    for (var i = 0; i < 3; i++) s += '<span class="heart ' + (i < S.lives ? 'on' : 'off') + '">♥</span>';
+    livesEl.innerHTML = s;
+  }
+
+  function burst(x, y, color, n, speed, size) {
+    for (var i = 0; i < n; i++) {
+      var a = rand(0, 6.283), v = rand(speed * 0.3, speed);
+      parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(0.35, 0.7), max: 0.7, c: color, s: size || 2 });
+    }
+  }
+  function say(x, y, text, color) { texts.push({ x: x, y: y, text: text, color: color, life: 1.1 }); }
+
+  function spawnBrain() {
+    for (var tries = 0; tries < 40; tries++) {
+      var x = rand(40, W - 40), y = rand(50, H - 40);
+      if (nearTomb(x, y, 22)) continue;
+      if (Math.hypot(x - z.x, y - z.y) < 90) continue;
+      if (Math.hypot(x - h.x, y - h.y) < 60) continue;
+      brains.push({ x: x, y: y, ph: rand(0, 6) });
+      return;
+    }
+    brains.push({ x: 60, y: H - 60, ph: 0 });
+  }
+
+  /* ---------- caçador ---------- */
+  function pickTarget() {
+    h.state = 'move'; h.timer = 1.8;
+    var best = null;
+    for (var i = 0; i < 12; i++) {
+      var a = rand(0, 6.283), d = rand(150, 300);
+      var px = clamp(z.x + Math.cos(a) * d, 36, W - 36);
+      var py = clamp(z.y + Math.sin(a) * d, 56, H - 36);
+      if (nearTomb(px, py, 16)) continue;
+      var dz = Math.hypot(z.x - px, z.y - py);
+      if (dz < 130) continue;
+      best = { x: px, y: py };
+      var ang = Math.atan2(z.y - (py - 2), z.x - px);
+      if (rayDist(px, py - 2, ang, dz) >= dz - 1) break;
+    }
+    if (!best) best = { x: clamp(W - z.x, 36, W - 36), y: clamp(H - z.y, 56, H - 36) };
+    h.tx = best.x; h.ty = best.y;
+  }
+  function startAim(quick) {
+    h.state = 'aim';
+    var base = Math.max(0.55, 1.1 - S.level * 0.05);
+    h.aimTotal = quick ? Math.max(0.42, base * 0.6) : base;
+    h.timer = h.aimTotal;
+  }
+  function fire() {
+    var sp = Math.min(300 + S.level * 20, 470);
+    var ox = h.x + Math.cos(h.aim) * 26, oy = h.y - 2 + Math.sin(h.aim) * 26;
+    arrows.push({ x: ox, y: oy, vx: Math.cos(h.aim) * sp, vy: Math.sin(h.aim) * sp, ang: h.aim, age: 0 });
+    h.state = 'recoil'; h.timer = 0.4;
+    if (!reduceMotion) S.shake = Math.max(S.shake, 2);
+  }
+  function updateHunter(dt) {
+    var sp = Math.min(80 + S.level * 10, 160);
+    if (h.state === 'move') {
+      var dx = h.tx - h.x, dy = h.ty - h.y, d = Math.hypot(dx, dy);
+      h.timer -= dt;
+      if (d > 4 && h.timer > 0) {
+        h.x += dx / d * sp * dt; h.y += dy / d * sp * dt; h.walk += dt;
+        pushOut(h, 10);
+        h.x = clamp(h.x, 24, W - 24); h.y = clamp(h.y, 40, H - 24);
+        h.aim = lerpAngle(h.aim, Math.atan2(z.y - h.y, z.x - h.x), Math.min(1, dt * 4));
+      } else startAim(false);
+    } else if (h.state === 'aim') {
+      h.timer -= dt;
+      if (h.timer > LOCK) h.aim = lerpAngle(h.aim, Math.atan2(z.y - (h.y - 2), z.x - h.x), Math.min(1, dt * 8));
+      if (h.timer <= 0) fire();
+    } else if (h.state === 'recoil') {
+      h.timer -= dt;
+      if (h.timer <= 0) {
+        var chain = S.level >= 2 ? Math.min(0.12 + S.level * 0.05, 0.4) : 0;
+        if (Math.random() < chain) startAim(true); else pickTarget();
+      }
+    }
+  }
+
+  /* ---------- jogo ---------- */
+  function resetGame() {
+    S.score = 0; S.lives = 3; S.level = 0; S.flash = 0; S.shake = 0; S.overT = 0;
+    z.x = W / 2; z.y = H - 80; z.inv = 0; z.stuck = null; z.face = 1;
+    h.x = W - 70; h.y = 90; h.aim = Math.PI; pickTarget(); h.timer = 1.2;
+    arrows = []; brains = []; parts = []; texts = [];
+    spawnBrain(); spawnBrain();
+    setHud();
+  }
+
+  function showOverlay(title, text, btn) {
+    ovTitle.textContent = title; ovText.textContent = text; ovBtn.textContent = btn;
+    overlay.hidden = false;
+  }
+  function hideOverlay() { overlay.hidden = true; ovBtn.blur(); }
+
+  function startGame() {
+    if (S.mode === 'play') return;
+    if (S.mode === 'pause') { S.mode = 'play'; hideOverlay(); return; }
+    resetGame(); S.mode = 'play'; hideOverlay();
+  }
+  function togglePause() {
+    if (S.mode === 'play') { S.mode = 'pause'; showOverlay('Pausado', 'Respire fundo. O caçador também.', 'Continuar'); }
+    else if (S.mode === 'pause') startGame();
+  }
+  function gameOver() {
+    S.mode = 'over'; S.overT = 0.9;
+    var isBest = S.score > S.best;
+    if (isBest) { S.best = S.score; try { localStorage.setItem(BEST_KEY, String(S.best)); } catch (e) {} }
+    setHud();
+    S.overMsg = 'Você devorou ' + S.score + (S.score === 1 ? ' cérebro. ' : ' cérebros. ') + (isBest ? 'Novo recorde!' : 'Recorde: ' + S.best + '.');
+  }
+
+  function hitZombie(a) {
+    z.inv = 1.6; z.stuck = { ang: a.ang };
+    S.lives--; S.flash = 0.3; if (!reduceMotion) S.shake = 8;
+    burst(z.x, z.y - 4, '#8ccf63', 16, 140, 3);
+    burst(z.x, z.y - 4, '#d6403a', 8, 120, 2);
+    say(z.x, z.y - 26, 'NA CABEÇA!', '#ff6a5f');
+    setHud();
+    if (S.lives <= 0) gameOver();
+  }
+
+  function update(dt) {
+    S.t += dt;
+    if (S.flash > 0) S.flash -= dt;
+    if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 30);
+    var i;
+    for (i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.94; p.vy *= 0.94;
+      if (p.life <= 0) parts.splice(i, 1);
+    }
+    for (i = texts.length - 1; i >= 0; i--) {
+      texts[i].life -= dt; texts[i].y -= 22 * dt;
+      if (texts[i].life <= 0) texts.splice(i, 1);
+    }
+    if (S.mode === 'over') {
+      S.overT -= dt;
+      if (S.overT <= 0 && overlay.hidden) showOverlay('Fim de jogo', S.overMsg, 'Jogar de novo');
+      return;
+    }
+    if (S.mode !== 'play') return;
+
+    /* zumbi */
+    var ix = 0, iy = 0, mag = 1;
+    if (keys.left) ix -= 1; if (keys.right) ix += 1; if (keys.up) iy -= 1; if (keys.down) iy += 1;
+    if (ix || iy) { var l = Math.hypot(ix, iy); ix /= l; iy /= l; }
+    else if (ptr.active) {
+      var tx, ty;
+      if (ptr.type === 'mouse') { tx = ptr.x - z.x; ty = ptr.y - z.y; mag = 1; var dm = Math.hypot(tx, ty); if (dm > 6) { ix = tx / dm; iy = ty / dm; mag = Math.min(1, dm / 30); } }
+      else { tx = ptr.x - ptr.ox; ty = ptr.y - ptr.oy; var dj = Math.hypot(tx, ty); if (dj > 8) { ix = tx / dj; iy = ty / dj; mag = Math.min(1, dj / 45); } }
+    }
+    z.moving = !!(ix || iy);
+    if (z.moving) {
+      z.x += ix * 150 * mag * dt; z.y += iy * 150 * mag * dt;
+      z.anim += dt;
+      if (Math.abs(ix) > 0.2) z.face = ix > 0 ? 1 : -1;
+    }
+    pushOut(z, 9);
+    z.x = clamp(z.x, 16, W - 16); z.y = clamp(z.y, 24, H - 14);
+    if (z.inv > 0) { z.inv -= dt; if (z.inv <= 0) z.stuck = null; }
+
+    updateHunter(dt);
+
+    /* flechas */
+    for (i = arrows.length - 1; i >= 0; i--) {
+      var a = arrows[i];
+      a.age += dt; a.x += a.vx * dt; a.y += a.vy * dt;
+      var tipx = a.x + Math.cos(a.ang) * 4, tipy = a.y + Math.sin(a.ang) * 4;
+      if (a.x < -40 || a.x > W + 40 || a.y < -40 || a.y > H + 40) { arrows.splice(i, 1); continue; }
+      if (a.age > 0.05 && inTomb(tipx, tipy)) {
+        burst(tipx, tipy, '#a9b3a6', 7, 90, 2); arrows.splice(i, 1); continue;
+      }
+      if (z.inv <= 0 && Math.hypot(tipx - z.x, tipy - (z.y - 2)) < 12) {
+        arrows.splice(i, 1); hitZombie(a);
+        if (S.mode === 'over') return;
+      }
+    }
+
+    /* cérebros */
+    for (i = brains.length - 1; i >= 0; i--) {
+      var b = brains[i];
+      if (Math.hypot(b.x - z.x, b.y - z.y) < 18) {
+        brains.splice(i, 1);
+        S.score++;
+        var prev = S.level; S.level = Math.floor(S.score / 5);
+        burst(b.x, b.y, '#ff8fb1', 12, 110, 2);
+        say(b.x, b.y - 10, '+1', '#ff8fb1');
+        if (S.score % 10 === 0 && S.lives < 3) { S.lives++; say(z.x, z.y - 30, '+1 vida', '#ff6a5f'); }
+        if (S.level > prev) say(W / 2, 64, 'O caçador ficou mais rápido!', '#d6403a');
+        setHud();
+        spawnBrain();
+      }
+    }
+  }
+
+  /* ---------- desenho ---------- */
+  function shadow(x, y, rx) {
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.ellipse(x, y, rx, rx * 0.4, 0, 0, 7); ctx.fill();
+  }
+
+  function drawTomb(t) {
+    shadow(t.x + t.w / 2, t.y + t.h, t.w * 0.6);
+    var r = t.w / 2;
+    ctx.beginPath();
+    ctx.moveTo(t.x, t.y + t.h); ctx.lineTo(t.x, t.y + r);
+    ctx.arc(t.x + r, t.y + r, r, Math.PI, 0); ctx.lineTo(t.x + t.w, t.y + t.h); ctx.closePath();
+    ctx.fillStyle = '#6b7a72'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#3c4741'; ctx.stroke();
+    ctx.fillStyle = '#4a5750';
+    ctx.fillRect(t.x + r - 1.5, t.y + 8, 3, 16); ctx.fillRect(t.x + r - 6, t.y + 13, 12, 3);
+    ctx.fillStyle = '#4a5750'; ctx.fillRect(t.x + 4, t.y + t.h - 9, t.w - 8, 2);
+  }
+
+  function drawZombie() {
+    if (z.inv > 0 && Math.floor(S.t * 14) % 2 === 0) return;
+    var f = z.face, st = Math.sin(z.anim * 12);
+    var bob = z.moving ? Math.abs(st) * -1.2 : 0;
+    shadow(z.x, z.y + 11, 11);
+    ctx.save(); ctx.translate(Math.round(z.x), Math.round(z.y + bob));
+    R(-5, 5, 4, st > 0 && z.moving ? 4 : 6, '#3b4a6b'); R(1, 5, 4, st > 0 || !z.moving ? 6 : 4, '#3b4a6b');
+    R(-6, 10, 5, 2, '#1c2230'); R(1, 10, 5, 2, '#1c2230');
+    R(-6, -4, 12, 10, '#5b4a7a'); R(-1, 2, 3, 3, '#8ccf63'); R(-6, 5, 2, 2, '#5b4a7a');
+    var ax = f > 0 ? 2 : -16;
+    R(ax, -3, 14, 3, '#8ccf63'); R(ax, 1, 12, 3, '#6aa84a');
+    R(f > 0 ? 14 : -16, -3, 2, 3, '#6aa84a');
+    R(-6, -15, 12, 11, '#8ccf63');
+    R(-6, -16, 12, 3, '#2f4a2a'); R(-4, -18, 2, 2, '#2f4a2a'); R(2, -18, 2, 2, '#2f4a2a');
+    R(-4 + f, -11, 4, 4, '#f2f2e6'); R(-3 + f * 2, -10, 2, 2, '#111');
+    R(1 + f, -10, 3, 3, '#f2f2e6'); R(2 + f * 1, -9, 1, 1, '#111');
+    R(-3, -6, 6, 2, '#1a2a14'); R(-2, -6, 1, 1, '#e6e6d8'); R(1, -6, 1, 1, '#e6e6d8');
+    ctx.restore();
+    if (z.stuck) {
+      ctx.save(); ctx.translate(z.x, z.y - 9 + bob); ctx.rotate(z.stuck.ang);
+      drawArrowShape(1);
+      ctx.restore();
+    }
+  }
+
+  function drawArrowShape(len) {
+    ctx.strokeStyle = '#a98258'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(len > 0 ? 2 : 0, 0); ctx.stroke();
+    ctx.fillStyle = '#d9d9d2';
+    ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(-3, -3); ctx.lineTo(-3, 3); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e8e2cf';
+    ctx.fillRect(-21, -3, 5, 2); ctx.fillRect(-21, 1, 5, 2);
+  }
+
+  function drawHunter() {
+    var dir = Math.cos(h.aim) >= 0 ? 1 : -1;
+    var step = h.state === 'move' ? Math.sin(h.walk * 12) : 0;
+    shadow(h.x, h.y + 12, 12);
+    ctx.save(); ctx.translate(Math.round(h.x), Math.round(h.y));
+    R(-5, 6, 4, step > 0 ? 4 : 6, '#2b2118'); R(1, 6, 4, step > 0 ? 6 : 4, '#2b2118');
+    R(-7, -5, 14, 12, '#7a5230'); R(-7, 1, 14, 2, '#2b2118'); R(-1, 1, 2, 2, '#d9b84a');
+    R(-5, -14, 10, 9, '#e3b98e');
+    R(-3 + dir, -11, 2, 2, '#222'); R(1 + dir, -11, 2, 2, '#222');
+    R(-9, -15, 18, 3, '#1d1814'); R(-5, -21, 10, 7, '#1d1814'); R(-5, -16, 10, 2, '#d6403a');
+    ctx.restore();
+    /* besta */
+    var prog = h.state === 'aim' ? 1 - h.timer / h.aimTotal : 0;
+    var pull = h.state === 'aim' ? 2 + 5 * prog : 0;
+    ctx.save(); ctx.translate(h.x, h.y - 2); ctx.rotate(h.aim);
+    ctx.fillStyle = '#6b4423'; ctx.fillRect(-2, -1.5, 22, 3);
+    ctx.fillStyle = '#2e2216'; ctx.fillRect(14, -10, 3, 20);
+    ctx.strokeStyle = '#d9d3c0'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(15, -10); ctx.lineTo(15 - pull, 0); ctx.lineTo(15, 10); ctx.stroke();
+    if (h.state === 'aim') {
+      ctx.strokeStyle = '#a98258'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(15 - pull, 0); ctx.lineTo(24, 0); ctx.stroke();
+      ctx.fillStyle = '#d9d9d2'; ctx.beginPath(); ctx.moveTo(28, 0); ctx.lineTo(23, -2.5); ctx.lineTo(23, 2.5); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawLaser() {
+    if (h.state !== 'aim') return;
+    var ox = h.x + Math.cos(h.aim) * 28, oy = h.y - 2 + Math.sin(h.aim) * 28;
+    var len = rayDist(ox, oy, h.aim, 900);
+    var prog = 1 - h.timer / h.aimTotal, locked = h.timer <= LOCK;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(214,64,58,' + (locked ? 0.95 : 0.2 + 0.4 * prog).toFixed(2) + ')';
+    ctx.lineWidth = locked ? 2 : 1.5;
+    ctx.setLineDash(locked ? [] : [6, 6]); ctx.lineDashOffset = -S.t * 40;
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + Math.cos(h.aim) * len, oy + Math.sin(h.aim) * len); ctx.stroke();
+    ctx.restore();
+    if (locked) {
+      ctx.font = 'bold 22px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = '#ff6a5f';
+      ctx.fillText('!', h.x, h.y - 28);
+    }
+  }
+
+  function drawBrain(b) {
+    var bob = Math.sin(S.t * 3 + b.ph) * 2, x = b.x, y = b.y + bob;
+    shadow(b.x, b.y + 9, 8);
+    ctx.fillStyle = 'rgba(255,143,177,' + (0.12 + 0.08 * Math.sin(S.t * 4 + b.ph)).toFixed(2) + ')';
+    ctx.beginPath(); ctx.arc(x, y, 15, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ff8fb1'; ctx.strokeStyle = '#b84a6c'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(x - 4, y, 6.5, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + 4, y, 6.5, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x - 4, y, 5.2, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#c25a7c'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x - 1, y - 1); ctx.lineTo(x + 1, y + 3); ctx.lineTo(x, y + 6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 7, y - 2); ctx.quadraticCurveTo(x - 4, y - 5, x - 2, y - 1); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 7, y + 2); ctx.quadraticCurveTo(x + 4, y + 5, x + 2, y + 1); ctx.stroke();
+  }
+
+  function draw() {
+    var sx = 0, sy = 0;
+    if (S.shake > 0) { sx = rand(-S.shake, S.shake); sy = rand(-S.shake, S.shake); }
+    ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, sx * canvas.width / W, sy * canvas.height / H);
+    ctx.drawImage(bg, 0, 0, W, H);
+
+    var list = [], i;
+    for (i = 0; i < tombs.length; i++) list.push({ y: tombs[i].y + tombs[i].h, f: drawTomb.bind(null, tombs[i]) });
+    for (i = 0; i < brains.length; i++) list.push({ y: brains[i].y, f: drawBrain.bind(null, brains[i]) });
+    list.push({ y: z.y + 10, f: drawZombie });
+    list.push({ y: h.y + 10, f: drawHunter });
+    list.sort(function (a, b) { return a.y - b.y; });
+    for (i = 0; i < list.length; i++) list[i].f();
+
+    drawLaser();
+
+    for (i = 0; i < arrows.length; i++) {
+      ctx.save(); ctx.translate(arrows[i].x, arrows[i].y); ctx.rotate(arrows[i].ang);
+      drawArrowShape(0); ctx.restore();
+    }
+    for (i = 0; i < parts.length; i++) {
+      var p = parts[i]; ctx.globalAlpha = clamp(p.life / p.max, 0, 1);
+      ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.s, p.s);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.font = '20px ' + FONT; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+    for (i = 0; i < texts.length; i++) {
+      var t = texts[i]; ctx.globalAlpha = clamp(t.life / 0.5, 0, 1);
+      ctx.lineWidth = 4; ctx.strokeStyle = '#0a0f0c'; ctx.strokeText(t.text, t.x, t.y);
+      ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y);
+    }
+    ctx.globalAlpha = 1;
+
+    if (ptr.active && ptr.type !== 'mouse' && S.mode === 'play') {
+      ctx.strokeStyle = 'rgba(219,231,213,0.35)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(ptr.ox, ptr.oy, 34, 0, 7); ctx.stroke();
+      var jx = ptr.x - ptr.ox, jy = ptr.y - ptr.oy, jd = Math.hypot(jx, jy);
+      if (jd > 34) { jx = jx / jd * 34; jy = jy / jd * 34; }
+      ctx.fillStyle = 'rgba(140,207,99,0.55)';
+      ctx.beginPath(); ctx.arc(ptr.ox + jx, ptr.oy + jy, 14, 0, 7); ctx.fill();
+    }
+
+    if (S.flash > 0) {
+      ctx.fillStyle = 'rgba(214,64,58,' + (S.flash * 1.4).toFixed(2) + ')';
+      ctx.fillRect(-10, -10, W + 20, H + 20);
+    }
+  }
+
+  /* ---------- laço principal ---------- */
+  var last = 0;
+  function frame(ts) {
+    var dt = Math.min(0.033, (ts - last) / 1000 || 0.016);
+    last = ts;
+    update(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = canvas.getBoundingClientRect().width || W;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(w * dpr * H / W);
+  }
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
+  window.addEventListener('resize', resize);
+
+  /* ---------- entrada ---------- */
+  function setKey(e, v) {
+    var k = e.key, used = true;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') keys.left = v;
+    else if (k === 'ArrowRight' || k === 'd' || k === 'D') keys.right = v;
+    else if (k === 'ArrowUp' || k === 'w' || k === 'W') keys.up = v;
+    else if (k === 'ArrowDown' || k === 's' || k === 'S') keys.down = v;
+    else used = false;
+    return used;
+  }
+  window.addEventListener('keydown', function (e) {
+    if (setKey(e, true)) { e.preventDefault(); return; }
+    if (e.key === 'p' || e.key === 'P') { togglePause(); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && S.mode !== 'play') {
+      if (S.mode === 'over' && overlay.hidden) return;
+      e.preventDefault(); startGame();
+    }
+  });
+  window.addEventListener('keyup', function (e) { if (setKey(e, false)) e.preventDefault(); });
+  window.addEventListener('blur', function () { keys.left = keys.right = keys.up = keys.down = false; });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && S.mode === 'play') togglePause(); });
+
+  function toLogical(e) {
+    var r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
+  }
+  canvas.addEventListener('pointerdown', function (e) {
+    var p = toLogical(e);
+    ptr.active = true; ptr.type = e.pointerType || 'mouse';
+    ptr.x = ptr.ox = p.x; ptr.y = ptr.oy = p.y;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!ptr.active) return;
+    var p = toLogical(e); ptr.x = p.x; ptr.y = p.y;
+  });
+  function endPtr() { ptr.active = false; }
+  canvas.addEventListener('pointerup', endPtr);
+  canvas.addEventListener('pointercancel', endPtr);
+  canvas.addEventListener('lostpointercapture', endPtr);
+
+  ovBtn.addEventListener('click', startGame);
+  document.getElementById('closeGameBtn').addEventListener('click', function () {
+    window.close();
+    window.setTimeout(function () { window.location.replace('/jogos'); }, 150);
+  });
+
+  /* ---------- início ---------- */
+  resize();
+  resetGame();
+  setHud();
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

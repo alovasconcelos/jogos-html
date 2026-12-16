@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRASH SLASHER - O Corte do Terror B</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #060406;
+            color: #fff;
+            font-family: 'Press Start 2P', monospace;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        #game-container {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            background: #12060d;
+            border: 12px solid #222;
+            border-radius: 10px;
+            box-shadow: 0 0 35px rgba(255, 0, 85, 0.4), inset 0 0 50px rgba(0, 0, 0, 0.85);
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: none;
+        }
+
+        /* Filtros VHS Trash */
+        .vhs-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.28) 50%),
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 4px, 6px 100%;
+            pointer-events: none;
+            z-index: 10;
+            opacity: 0.85;
+        }
+
+        .vhs-glitch {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.14'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 11;
+        }
+
+        .vhs-tracking {
+            position: absolute;
+            left: 0;
+            width: 100%;
+            height: 9px;
+            background: rgba(255, 255, 255, 0.12);
+            filter: blur(1px);
+            pointer-events: none;
+            z-index: 12;
+            animation: trackingMov 5s infinite linear;
+        }
+
+        @keyframes trackingMov {
+            0% { top: -10px; }
+            100% { top: 610px; }
+        }
+
+        /* HUD */
+        .hud {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            display: none;
+            justify-content: space-between;
+            z-index: 5;
+            font-size: 10px;
+            text-shadow: 2px 2px 0px #000;
+            pointer-events: none;
+        }
+
+        .hud-left, .hud-right {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .hud-right {
+            align-items: flex-end;
+        }
+
+        .lives-box {
+            font-size: 14px;
+            letter-spacing: 3px;
+        }
+
+        .life-ok { color: #ff1e1e; text-shadow: 2px 2px 0 #ffff00; }
+        .life-lost { color: #444; text-shadow: none; }
+
+        /* Telas */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 30px;
+            z-index: 8;
+            background: rgba(10, 4, 8, 0.9);
+            cursor: default;
+        }
+
+        #menu-screen {
+            background: radial-gradient(circle, rgba(160, 0, 45, 0.45) 0%, rgba(8, 4, 10, 0.98) 75%);
+        }
+
+        .logo-container {
+            margin-bottom: 18px;
+            animation: bounce 2s infinite ease-in-out;
+        }
+
+        .kicker {
+            font-size: 10px;
+            color: #00ffff;
+            text-shadow: 2px 2px 0 #000;
+            margin-bottom: 8px;
+        }
+
+        h1 {
+            font-size: 40px;
+            margin: 0;
+            color: #ff1e1e;
+            text-shadow: 4px 4px 0px #ffff00, -2px -2px 0px #000;
+            line-height: 1.2;
+        }
+
+        h1 span {
+            display: block;
+            font-size: 20px;
+            color: #ffff00;
+            text-shadow: 3px 3px 0px #ff007f, -2px -2px 0px #000;
+            margin-top: 6px;
+        }
+
+        .synopsis {
+            font-size: 8px;
+            line-height: 1.75;
+            max-width: 540px;
+            color: #eee;
+            margin: 14px 0 18px 0;
+            border: 2px dashed #ff007f;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.65);
+        }
+
+        .controls-hint {
+            font-size: 8px;
+            color: #39ff14;
+            margin-bottom: 22px;
+            line-height: 1.8;
+        }
+
+        .btn {
+            font-family: 'Press Start 2P', monospace;
+            background: #ffff00;
+            color: #000;
+            border: 4px solid #ff1e1e;
+            padding: 14px 24px;
+            font-size: 11px;
+            cursor: pointer;
+            box-shadow: 4px 4px 0px #00ffff;
+            transition: all 0.1s ease;
+        }
+
+        .btn:hover {
+            transform: translate(-2px, -2px);
+            box-shadow: 6px 6px 0px #00ffff;
+            background: #ff1e1e;
+            color: #ffff00;
+            border-color: #ffff00;
+        }
+
+        #b-movie-alert {
+            position: absolute;
+            bottom: 18px;
+            width: 100%;
+            text-align: center;
+            font-size: 8px;
+            color: #ff007f;
+            animation: blink 1s infinite;
+        }
+
+        #gameover-screen {
+            display: none;
+            background: rgba(25, 0, 5, 0.95);
+        }
+
+        #gameover-title {
+            color: #ff1e1e;
+            font-size: 32px;
+            text-shadow: 4px 4px 0px #ffff00;
+            margin-bottom: 20px;
+            animation: shake 0.5s infinite;
+        }
+
+        .results {
+            font-size: 10px;
+            line-height: 2.1;
+            margin-bottom: 28px;
+        }
+
+        .highlight {
+            color: #ffff00;
+            text-shadow: 2px 2px 0 #b80000;
+        }
+
+        .audio-toggle {
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+            background: rgba(0, 0, 0, 0.75);
+            border: 2px solid #fff;
+            color: #fff;
+            font-size: 8px;
+            padding: 6px 8px;
+            cursor: pointer;
+            z-index: 15;
+            font-family: inherit;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-7px) scale(1.02); }
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        @keyframes shake {
+            0% { transform: translate(1px, 1px); }
+            25% { transform: translate(-2px, -1px); }
+            50% { transform: translate(2px, 1px); }
+            75% { transform: translate(-1px, 2px); }
+            100% { transform: translate(1px, -2px); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div class="vhs-overlay"></div>
+        <div class="vhs-glitch"></div>
+        <div class="vhs-tracking"></div>
+
+        <button class="audio-toggle" id="mute-btn">SOM: ON</button>
+
+        <!-- HUD -->
+        <div class="hud" id="game-hud">
+            <div class="hud-left">
+                <div>CORTES: <span id="score-val" style="color:#ffff00">0000</span></div>
+                <div>RECORDE: <span id="hi-score-val" style="color:#00ffff">0000</span></div>
+            </div>
+            <div class="hud-right">
+                <div>CHANCES RESTANTES</div>
+                <div class="lives-box" id="lives-display">
+                    <span class="life-ok">✖</span><span class="life-ok">✖</span><span class="life-ok">✖</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menu Inicial -->
+        <div class="screen" id="menu-screen">
+            <div class="logo-container">
+                <div class="kicker">PRODUÇÃO DE BAIXÍSSIMO ORÇAMENTO</div>
+                <h1>TRASH SLASHER<span>O CORTE DO TERROR B</span></h1>
+            </div>
+            <p class="synopsis">
+                Lobisomens, Zumbis, Vampiros, Tubarões e Piranhas<br>
+                estão voando pelo estúdio!<br>
+                Deslize a lâmina pela tela para fatiá-los ao meio.<br>
+                CUIDADO COM OS BARRIS TÓXICOS!
+            </p>
+            <div class="controls-hint">
+                SEGURE O CLIQUE (OU ARRASTE O DEDO) E PASSE SOBRE OS MONSTROS!
+            </div>
+            <button class="btn" id="start-btn">PEGAR MACHETE / INICIAR</button>
+            <div id="b-movie-alert">★ CONTÉM 200 LITROS DE XAROPE DE GROSELHA ★</div>
+        </div>
+
+        <!-- Game Over -->
+        <div class="screen" id="gameover-screen">
+            <h2 id="gameover-title">CORTA! FIM DE CENA!</h2>
+            <div class="results">
+                Monstros Fatiados (Pts): <span class="highlight" id="final-score">0</span><br>
+                Recorde do Estúdio: <span id="best-score">0</span><br><br>
+                Título Recebido:<br>
+                <span class="highlight" id="rating-title">FIGURANTE FATIADO</span>
+            </div>
+            <button class="btn" id="restart-btn">REBOBINAR E CORTAR DE NOVO</button>
+        </div>
+
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+    </div>
+
+    <script>
+        // --- SINTETIZADOR DE ÁUDIO (SOM DE LÂMINA, CORTE SANGRENTO E EXPLOSÃO) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let soundEnabled = true;
+
+        document.getElementById('mute-btn').addEventListener('click', (e) => {
+            soundEnabled = !soundEnabled;
+            e.target.innerText = soundEnabled ? "SOM: ON" : "SOM: OFF";
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        });
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+
+            if (type === 'whoosh') {
+                // Som metálico agudo de lâmina cortando o ar (ZING / SWISH!)
+                const bufferSize = audioCtx.sampleRate * 0.16;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(1400, now);
+                filter.frequency.exponentialRampToValueAtTime(3400, now + 0.07);
+                filter.frequency.exponentialRampToValueAtTime(900, now + 0.16);
+                filter.Q.value = 4.5;
+
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.22, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.16);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+                noise.start(now);
+
+                // Brilho metálico complementar
+                const osc = audioCtx.createOscillator();
+                const oscGain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(2200, now);
+                osc.frequency.exponentialRampToValueAtTime(950, now + 0.12);
+                oscGain.gain.setValueAtTime(0.06, now);
+                oscGain.gain.linearRampToValueAtTime(0.001, now + 0.12);
+                osc.connect(oscGain);
+                oscGain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.12);
+            } else if (type === 'slice') {
+                // Impacto de corte + respingo viscoso estilo filme trash
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(750, now);
+                osc.frequency.exponentialRampToValueAtTime(110, now + 0.18);
+                gain.gain.setValueAtTime(0.28, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.18);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.18);
+
+                // Ruído de sangue espirrando
+                const bufferSize = audioCtx.sampleRate * 0.2;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(900, now);
+
+                const nGain = audioCtx.createGain();
+                nGain.gain.setValueAtTime(0.26, now);
+                nGain.gain.linearRampToValueAtTime(0.01, now + 0.2);
+
+                noise.connect(filter);
+                filter.connect(nGain);
+                nGain.connect(audioCtx.destination);
+                noise.start(now);
+            } else if (type === 'combo') {
+                const freqs = [523.25, 659.25, 783.99, 1046.5];
+                freqs.forEach((f, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(f, now + idx * 0.05);
+                    g.gain.setValueAtTime(0.12, now + idx * 0.05);
+                    g.gain.linearRampToValueAtTime(0.01, now + idx * 0.05 + 0.14);
+                    osc.connect(g);
+                    g.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.05);
+                    osc.stop(now + idx * 0.05 + 0.14);
+                });
+            } else if (type === 'bomb') {
+                const bufferSize = audioCtx.sampleRate * 0.5;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(700, now);
+                filter.frequency.exponentialRampToValueAtTime(30, now + 0.5);
+
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.45, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.5);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+                noise.start(now);
+            } else if (type === 'miss') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(190, now);
+                osc.frequency.linearRampToValueAtTime(75, now + 0.25);
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.25);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            }
+        }
+
+        // --- CONFIGURAÇÃO DO JOGO ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const menuScreen = document.getElementById('menu-screen');
+        const gameoverScreen = document.getElementById('gameover-screen');
+        const hud = document.getElementById('game-hud');
+        const scoreVal = document.getElementById('score-val');
+        const hiScoreVal = document.getElementById('hi-score-val');
+        const livesDisplay = document.getElementById('lives-display');
+
+        let state = 'MENU';
+        let score = 0;
+        let hiScore = localStorage.getItem('trashSlasherHiScore') || 0;
+        hiScoreVal.innerText = String(hiScore).padStart(4, '0');
+        let lives = 3;
+        let gameFrame = 0;
+        let screenShake = 0;
+        let screenFlash = 0;
+
+        // Controle da Lâmina (Mouse / Touch)
+        let isSlicing = false;
+        let pointerX = 400;
+        let pointerY = 300;
+        let bladeTrail = [];
+        let lastWhooshTime = 0;
+        let comboCounter = 0;
+        let comboTimer = 0;
+
+        // Entidades
+        let targets = [];
+        let slicedHalves = [];
+        let bloodDrops = [];
+        let backgroundSplatters = [];
+        let floatingTexts = [];
+        let waveCooldown = 45;
+
+        function getRating(pts) {
+            if (pts < 200) return "FIGURANTE FATIADO (Morreu na Primeira Cena)";
+            if (pts < 600) return "AÇOUGUEIRO DE FITA VHS (Bom Uso de Ketchup)";
+            if (pts < 1200) return "MESTRE DO MACHETE (Terror das Locadoras)";
+            return "LENDA DO SLASHER TRASH (Rei do Cinema Gore!)";
+        }
+
+        function updateLivesUI() {
+            let html = '';
+            for (let i = 0; i < 3; i++) {
+                html += i < lives
+                    ? '<span class="life-ok">✖</span>'
+                    : '<span class="life-lost">✖</span>';
+            }
+            livesDisplay.innerHTML = html;
+        }
+
+        // --- DESENHOS DOS MONSTROS DE TERROR TRASH ---
+        function drawMonsterArt(ctx, type, radius) {
+            if (type === 'werewolf') {
+                // LOBISOMEM BABANDO
+                // Orelhas pontudas
+                ctx.fillStyle = "#5c3a21";
+                ctx.strokeStyle = "#1a0f08";
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(-26, -15);
+                ctx.lineTo(-34, -44);
+                ctx.lineTo(-10, -28);
+                ctx.moveTo(26, -15);
+                ctx.lineTo(34, -44);
+                ctx.lineTo(10, -28);
+                ctx.fill();
+                ctx.stroke();
+
+                // Cabeça peluda
+                ctx.fillStyle = "#6e472b";
+                ctx.beginPath();
+                ctx.arc(0, 0, radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Tufos de pelo nas bochechas
+                ctx.fillStyle = "#4a2e1b";
+                ctx.beginPath();
+                ctx.moveTo(-radius, 4);
+                ctx.lineTo(-radius - 10, 12);
+                ctx.lineTo(-radius + 4, 18);
+                ctx.moveTo(radius, 4);
+                ctx.lineTo(radius + 10, 12);
+                ctx.lineTo(radius - 4, 18);
+                ctx.fill();
+
+                // Focinho
+                ctx.fillStyle = "#8c6244";
+                ctx.beginPath();
+                ctx.ellipse(0, 8, 18, 13, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Nariz preto
+                ctx.fillStyle = "#111";
+                ctx.beginPath();
+                ctx.arc(0, 1, 6, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Olhos amarelos brilhantes
+                ctx.fillStyle = "#ffff00";
+                ctx.beginPath();
+                ctx.arc(-14, -10, 5, 0, Math.PI * 2);
+                ctx.arc(14, -10, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#ff0000";
+                ctx.beginPath();
+                ctx.arc(-14, -10, 2, 0, Math.PI * 2);
+                ctx.arc(14, -10, 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Bocão com presas
+                ctx.fillStyle = "#330000";
+                ctx.beginPath();
+                ctx.arc(0, 14, 15, 0, Math.PI);
+                ctx.fill();
+                ctx.fillStyle = "#fff";
+                ctx.beginPath();
+                ctx.moveTo(-11, 14); ctx.lineTo(-8, 24); ctx.lineTo(-5, 14);
+                ctx.moveTo(11, 14); ctx.lineTo(8, 24); ctx.lineTo(5, 14);
+                ctx.fill();
+
+            } else if (type === 'zombie') {
+                // ZUMBI PODRE VERDE RADIOATIVO
+                ctx.fillStyle = "#52b748";
+                ctx.strokeStyle = "#173d13";
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(0, 0, radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Cérebro exposto no topo
+                ctx.fillStyle = "#ff6699";
+                ctx.beginPath();
+                ctx.arc(12, -24, 13, Math.PI, 0);
+                ctx.fill();
+                ctx.stroke();
+
+                // Cicatriz costurada na testa
+                ctx.strokeStyle = "#220000";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(-22, -16);
+                ctx.lineTo(-4, -22);
+                ctx.moveTo(-18, -20); ctx.lineTo(-16, -14);
+                ctx.moveTo(-10, -23); ctx.lineTo(-8, -17);
+                ctx.stroke();
+
+                // Olho esbugalhado + olho caído
+                ctx.fillStyle = "#ffffaa";
+                ctx.beginPath();
+                ctx.arc(-13, -5, 8, 0, Math.PI * 2);
+                ctx.arc(13, -3, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#ff0000";
+                ctx.beginPath();
+                ctx.arc(-13, -5, 3, 0, Math.PI * 2);
+                ctx.arc(13, -3, 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Boca torta babando gosma
+                ctx.fillStyle = "#2b0918";
+                ctx.beginPath();
+                ctx.ellipse(0, 15, 16, 9, -0.1, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#d4d977";
+                ctx.fillRect(-10, 8, 5, 6);
+                ctx.fillRect(4, 17, 5, 6);
+
+            } else if (type === 'vampire') {
+                // VAMPIRO CLÁSSICO DE CAPA
+                // Gola alta da capa roxa/vermelha
+                ctx.fillStyle = "#4a0072";
+                ctx.strokeStyle = "#ff0055";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(-36, 12);
+                ctx.lineTo(-42, -26);
+                ctx.lineTo(0, -10);
+                ctx.lineTo(42, -26);
+                ctx.lineTo(36, 12);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Rosto pálido azulado
+                ctx.fillStyle = "#d8e2eb";
+                ctx.strokeStyle = "#1b2631";
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(0, 2, radius - 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Cabelo preto com "bico de viúva"
+                ctx.fillStyle = "#111";
+                ctx.beginPath();
+                ctx.arc(0, -2, radius - 2, Math.PI, 0);
+                ctx.lineTo(14, -14);
+                ctx.lineTo(0, -4);
+                ctx.lineTo(-14, -14);
+                ctx.closePath();
+                ctx.fill();
+
+                // Olhos hipnóticos vermelhos
+                ctx.fillStyle = "#ff0033";
+                ctx.beginPath();
+                ctx.arc(-12, 0, 4.5, 0, Math.PI * 2);
+                ctx.arc(12, 0, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Sorriso maligno com caninos pingando sangue
+                ctx.strokeStyle = "#111";
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(0, 11, 14, 0.15, Math.PI - 0.15);
+                ctx.stroke();
+
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath();
+                ctx.moveTo(-10, 14); ctx.lineTo(-7, 25); ctx.lineTo(-4, 14);
+                ctx.moveTo(10, 14); ctx.lineTo(7, 25); ctx.lineTo(4, 14);
+                ctx.fill();
+
+                ctx.fillStyle = "#ff0000";
+                ctx.beginPath();
+                ctx.arc(7, 27, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+
+            } else if (type === 'shark') {
+                // TUBARÃO ASSASSINO
+                // Barbatana dorsal
+                ctx.fillStyle = "#2b6cb0";
+                ctx.strokeStyle = "#00ffff";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(-8, -26);
+                ctx.lineTo(4, -46);
+                ctx.lineTo(14, -24);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Corpo arredondado estilo arcade
+                ctx.fillStyle = "#3182ce";
+                ctx.beginPath();
+                ctx.arc(0, 0, radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Barriga branca
+                ctx.fillStyle = "#ebf8ff";
+                ctx.beginPath();
+                ctx.arc(0, 6, radius - 4, 0, Math.PI);
+                ctx.fill();
+
+                // Olhos de tubarão
+                ctx.fillStyle = "#ffff00";
+                ctx.beginPath();
+                ctx.arc(-15, -10, 5, 0, Math.PI * 2);
+                ctx.arc(15, -10, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#000";
+                ctx.beginPath();
+                ctx.arc(-15, -10, 2.5, 0, Math.PI * 2);
+                ctx.arc(15, -10, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Mandíbula cheia de dentes triangulares
+                ctx.fillStyle = "#740000";
+                ctx.beginPath();
+                ctx.arc(0, 6, 20, 0, Math.PI);
+                ctx.fill();
+
+                ctx.fillStyle = "#ffffff";
+                for (let tx = -16; tx <= 12; tx += 7) {
+                    ctx.beginPath();
+                    ctx.moveTo(tx, 6);
+                    ctx.lineTo(tx + 3.5, 14);
+                    ctx.lineTo(tx + 7, 6);
+                    ctx.fill();
+                }
+
+            } else if (type === 'piranha') {
+                // PIRANHA VORAZ
+                // Nadadeira superior espinhosa
+                ctx.fillStyle = "#ff6600";
+                ctx.strokeStyle = "#ffff00";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(-12, -22);
+                ctx.lineTo(-4, -36);
+                ctx.lineTo(4, -32);
+                ctx.lineTo(12, -36);
+                ctx.lineTo(16, -20);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Corpo verde-azulado com barriga vermelha
+                ctx.fillStyle = "#00a896";
+                ctx.beginPath();
+                ctx.arc(0, 0, radius - 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = "#ff2a2a";
+                ctx.beginPath();
+                ctx.arc(0, 4, radius - 5, 0, Math.PI);
+                ctx.fill();
+
+                // Olho gigante arregalado
+                ctx.fillStyle = "#ffff00";
+                ctx.beginPath();
+                ctx.arc(-13, -8, 6.5, 0, Math.PI * 2);
+                ctx.arc(13, -8, 6.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "#000";
+                ctx.beginPath();
+                ctx.arc(-13, -8, 3, 0, Math.PI * 2);
+                ctx.arc(13, -8, 3, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Boca enorme com dentes serrilhados entrelaçados
+                ctx.fillStyle = "#330000";
+                ctx.beginPath();
+                ctx.ellipse(0, 11, 21, 12, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "#ffffff";
+                for (let tx = -18; tx <= 12; tx += 6) {
+                    ctx.beginPath();
+                    ctx.moveTo(tx, 3);
+                    ctx.lineTo(tx + 3, 11);
+                    ctx.lineTo(tx + 6, 3);
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.moveTo(tx + 2, 19);
+                    ctx.lineTo(tx + 5, 11);
+                    ctx.lineTo(tx + 8, 19);
+                    ctx.fill();
+                }
+
+            } else if (type === 'bomb') {
+                // BARRIL TÓXICO EXPLOSIVO (NÃO CORTE!)
+                ctx.fillStyle = "#1f2421";
+                ctx.strokeStyle = "#39ff14";
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.roundRect(-24, -30, 48, 60, 8);
+                ctx.fill();
+                ctx.stroke();
+
+                // Faixas amarelas de perigo
+                ctx.fillStyle = "#ffff00";
+                ctx.fillRect(-23, -14, 46, 8);
+                ctx.fillRect(-23, 8, 46, 8);
+
+                // Caveira / X de perigo
+                ctx.fillStyle = "#ff1e1e";
+                ctx.font = "12px 'Press Start 2P'";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText("TNT", 0, 1);
+
+                // Pavio soltando faísca
+                ctx.strokeStyle = "#fff";
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(0, -30);
+                ctx.quadraticCurveTo(10, -42, 18, -38);
+                ctx.stroke();
+
+                ctx.fillStyle = gameFrame % 4 < 2 ? "#ffff00" : "#ff0055";
+                ctx.beginPath();
+                ctx.arc(18, -38, 6 + Math.random() * 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // --- MONSTRO ARREMESSADO NA TELA ---
+        class MonsterTarget {
+            constructor(type) {
+                this.type = type;
+                this.radius = type === 'piranha' ? 31 : 35;
+                this.x = 110 + Math.random() * (canvas.width - 220);
+                this.y = canvas.height + 45;
+
+                // Impulso para o centro da tela estilo Fruit Ninja
+                const targetX = canvas.width * 0.25 + Math.random() * (canvas.width * 0.5);
+                this.vx = (targetX - this.x) * (0.014 + Math.random() * 0.008);
+                this.vy = -(11.8 + Math.random() * 3.2);
+                this.gravity = 0.21;
+
+                this.angle = Math.random() * Math.PI * 2;
+                this.vAngle = (Math.random() - 0.5) * 0.12;
+                this.sliced = false;
+                this.hasEnteredScreen = false;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += this.gravity;
+                this.angle += this.vAngle;
+
+                if (this.y < canvas.height - 20) {
+                    this.hasEnteredScreen = true;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+                drawMonsterArt(ctx, this.type, this.radius);
+                ctx.restore();
+            }
+        }
+
+        // --- METADES DO MONSTRO CORTADO AO MEIO ---
+        class SlicedHalf {
+            constructor(type, x, y, vx, vy, angle, sliceAngle, side, radius) {
+                this.type = type;
+                this.x = x;
+                this.y = y;
+                this.angle = angle;
+                this.sliceAngle = sliceAngle;
+                this.side = side; // -1 ou +1
+                this.radius = radius;
+
+                // Separa as duas metades perpendicularmente ao corte da lâmina
+                const perp = sliceAngle + (Math.PI / 2) * side;
+                this.vx = vx + Math.cos(perp) * 3.4;
+                this.vy = vy + Math.sin(perp) * 3.4 - 1.5;
+                this.vAngle = side * (0.08 + Math.random() * 0.07);
+                this.gravity = 0.24;
+                this.alpha = 1;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += this.gravity;
+                this.angle += this.vAngle;
+                if (this.y > canvas.height - 60) {
+                    this.alpha -= 0.04;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.alpha);
+                ctx.translate(this.x, this.y);
+
+                // Recorta exatamente na linha do golpe!
+                ctx.save();
+                ctx.rotate(this.sliceAngle);
+                ctx.beginPath();
+                if (this.side === -1) {
+                    ctx.rect(-70, -70, 140, 70);
+                } else {
+                    ctx.rect(-70, 0, 140, 70);
+                }
+                ctx.clip();
+
+                // Gira para desenhar o monstro na rotação original dentro do recorte
+                ctx.rotate(this.angle - this.sliceAngle);
+                drawMonsterArt(ctx, this.type, this.radius);
+                ctx.restore();
+
+                // Linha interna vermelha de carne/sangue na borda do corte
+                ctx.rotate(this.sliceAngle);
+                ctx.strokeStyle = "#ff0000";
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(-this.radius, 0);
+                ctx.lineTo(this.radius, 0);
+                ctx.stroke();
+
+                ctx.restore();
+            }
+        }
+
+        // --- GOTAS E RESPINGOS DE SANGUE ---
+        class BloodDrop {
+            constructor(x, y, sliceAngle) {
+                this.x = x;
+                this.y = y;
+                const spread = sliceAngle + (Math.random() - 0.5) * 1.4;
+                const speed = 3 + Math.random() * 9;
+                this.vx = Math.cos(spread) * speed;
+                this.vy = Math.sin(spread) * speed - 2;
+                this.gravity = 0.25;
+                this.radius = 3 + Math.random() * 6;
+                this.life = 35 + Math.random() * 20;
+                this.color = Math.random() > 0.2 ? "#d90429" : "#ff1e1e";
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += this.gravity;
+                this.life--;
+            }
+
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        class FloatingText {
+            constructor(text, x, y, color = "#ffff00") {
+                this.text = text;
+                this.x = Math.min(canvas.width - 130, Math.max(20, x));
+                this.y = Math.max(45, y);
+                this.color = color;
+                this.life = 38;
+            }
+            update() {
+                this.y -= 1.3;
+                this.life--;
+            }
+            draw() {
+                ctx.font = "13px 'Press Start 2P'";
+                ctx.fillStyle = this.color;
+                ctx.strokeStyle = "#000";
+                ctx.lineWidth = 4;
+                ctx.strokeText(this.text, this.x, this.y);
+                ctx.fillText(this.text, this.x, this.y);
+            }
+        }
+
+        // --- LÓGICA DE CORTE E COLISÃO COM A LÂMINA ---
+        function distancePointToSegment(px, py, x1, y1, x2, y2) {
+            const l2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+            if (l2 === 0) return Math.hypot(px - x1, py - y1);
+            let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+            t = Math.max(0, Math.min(1, t));
+            return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
+        }
+
+        function checkBladeCollisions(x1, y1, x2, y2) {
+            const sliceAngle = Math.atan2(y2 - y1, x2 - x1);
+
+            for (let i = targets.length - 1; i >= 0; i--) {
+                const m = targets[i];
+                if (m.sliced) continue;
+
+                const dist = distancePointToSegment(m.x, m.y, x1, y1, x2, y2);
+                if (dist <= m.radius + 6) {
+                    m.sliced = true;
+
+                    if (m.type === 'bomb') {
+                        // Cortou o barril tóxico!
+                        playSound('bomb');
+                        screenShake = 24;
+                        screenFlash = 14;
+                        lives--;
+                        updateLivesUI();
+                        floatingTexts.push(new FloatingText("CABUM! -1 VIDA!", m.x - 60, m.y, "#ff1e1e"));
+
+                        for (let b = 0; b < 30; b++) {
+                            bloodDrops.push(new BloodDrop(m.x, m.y, Math.random() * Math.PI * 2));
+                        }
+                        targets.splice(i, 1);
+
+                        if (lives <= 0) {
+                            endGame();
+                            return;
+                        }
+                    } else {
+                        // Cortou um monstro trash!
+                        playSound('slice');
+                        screenShake = 6;
+
+                        // Combo de cortes múltiplos no mesmo movimento
+                        comboCounter++;
+                        comboTimer = 14;
+
+                        let pts = 25;
+                        if (comboCounter >= 3) {
+                            pts += comboCounter * 15;
+                            playSound('combo');
+                            floatingTexts.push(new FloatingText(`COMBO ${comboCounter}X! +${pts}`, m.x - 50, m.y - 25, "#00ffff"));
+                        } else {
+                            const slashWords = ["SLASH!", "GORE!", "FATIADO!", "KETCHUP!"];
+                            floatingTexts.push(new FloatingText(slashWords[Math.floor(Math.random() * slashWords.length)], m.x - 35, m.y - 15, "#ffff00"));
+                        }
+
+                        score += pts;
+                        scoreVal.innerText = String(score).padStart(4, '0');
+
+                        // Cria as duas metades voando separadas
+                        slicedHalves.push(new SlicedHalf(m.type, m.x, m.y, m.vx, m.vy, m.angle, sliceAngle, -1, m.radius));
+                        slicedHalves.push(new SlicedHalf(m.type, m.x, m.y, m.vx, m.vy, m.angle, sliceAngle, 1, m.radius));
+
+                        // Efeito de sangue esguichando + mancha no fundo do estúdio
+                        for (let b = 0; b < 24; b++) {
+                            bloodDrops.push(new BloodDrop(m.x, m.y, sliceAngle));
+                        }
+
+                        backgroundSplatters.push({
+                            x: m.x,
+                            y: m.y,
+                            radius: 26 + Math.random() * 24,
+                            alpha: 0.55,
+                            blobs: Array.from({ length: 6 }, () => ({
+                                dx: (Math.random() - 0.5) * 55,
+                                dy: (Math.random() - 0.5) * 55,
+                                r: 5 + Math.random() * 11
+                            }))
+                        });
+                        if (backgroundSplatters.length > 35) backgroundSplatters.shift();
+
+                        targets.splice(i, 1);
+                    }
+                }
+            }
+        }
+
+        // --- GERADOR DE ONDAS DE MONSTROS ---
+        function spawnWave() {
+            waveCooldown--;
+            if (waveCooldown <= 0) {
+                const count = Math.min(5, 1 + Math.floor(Math.random() * (2 + Math.floor(score / 300))));
+                const monsterTypes = ['werewolf', 'zombie', 'vampire', 'shark', 'piranha'];
+
+                for (let i = 0; i < count; i++) {
+                    // 18% de chance de vir um barril explosivo junto na onda
+                    const isBomb = score >= 100 && Math.random() < 0.18;
+                    const chosenType = isBomb
+                        ? 'bomb'
+                        : monsterTypes[Math.floor(Math.random() * monsterTypes.length)];
+
+                    setTimeout(() => {
+                        if (state === 'PLAYING') {
+                            targets.push(new MonsterTarget(chosenType));
+                        }
+                    }, i * 180);
+                }
+
+                waveCooldown = Math.max(55, 115 - Math.floor(score / 150) * 4);
+            }
+        }
+
+        // --- CONTROLES DE PONTEIRO (MOUSE E TOUCH) ---
+        function updatePointerPos(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            const newX = (clientX - rect.left) * (canvas.width / rect.width);
+            const newY = (clientY - rect.top) * (canvas.height / rect.height);
+
+            if (isSlicing && state === 'PLAYING') {
+                const moveDist = Math.hypot(newX - pointerX, newY - pointerY);
+                if (moveDist > 8) {
+                    const now = performance.now();
+                    if (now - lastWhooshTime > 170 && moveDist > 22) {
+                        playSound('whoosh');
+                        lastWhooshTime = now;
+                    }
+                    checkBladeCollisions(pointerX, pointerY, newX, newY);
+                }
+                bladeTrail.push({ x: newX, y: newY, life: 12 });
+            }
+
+            pointerX = newX;
+            pointerY = newY;
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            if (e.button === 0) {
+                isSlicing = true;
+                updatePointerPos(e.clientX, e.clientY);
+                bladeTrail = [{ x: pointerX, y: pointerY, life: 12 }];
+            }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            updatePointerPos(e.clientX, e.clientY);
+        });
+
+        window.addEventListener('mouseup', () => {
+            isSlicing = false;
+        });
+
+        // Suporte Touch para Celular/Tablet
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            isSlicing = true;
+            const t = e.touches[0];
+            updatePointerPos(t.clientX, t.clientY);
+            bladeTrail = [{ x: pointerX, y: pointerY, life: 12 }];
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const t = e.touches[0];
+            updatePointerPos(t.clientX, t.clientY);
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', () => {
+            isSlicing = false;
+        });
+
+        // --- FLUXO DE TELAS ---
+        function startGame() {
+            state = 'PLAYING';
+            score = 0;
+            lives = 3;
+            scoreVal.innerText = "0000";
+            updateLivesUI();
+
+            targets = [];
+            slicedHalves = [];
+            bloodDrops = [];
+            backgroundSplatters = [];
+            floatingTexts = [];
+            bladeTrail = [];
+            waveCooldown = 30;
+            comboCounter = 0;
+
+            menuScreen.style.display = 'none';
+            gameoverScreen.style.display = 'none';
+            hud.style.display = 'flex';
+        }
+
+        function endGame() {
+            state = 'GAMEOVER';
+            isSlicing = false;
+            hud.style.display = 'none';
+            gameoverScreen.style.display = 'flex';
+            document.getElementById('final-score').innerText = score;
+
+            if (score > hiScore) {
+                hiScore = score;
+                localStorage.setItem('trashSlasherHiScore', hiScore);
+                hiScoreVal.innerText = String(hiScore).padStart(4, '0');
+            }
+            document.getElementById('best-score').innerText = hiScore;
+            document.getElementById('rating-title').innerText = getRating(score);
+        }
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            startGame();
+        });
+
+        document.getElementById('restart-btn').addEventListener('click', () => {
+            startGame();
+        });
+
+        // --- CENÁRIO DO ESTÚDIO DE TERROR ---
+        function drawBackground() {
+            // Parede de tijolos escuros estilo porão de filme slasher
+            ctx.fillStyle = "#14080e";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = "#240f19";
+            ctx.lineWidth = 2;
+            const brickH = 40;
+            const brickW = 80;
+            for (let row = 0; row < canvas.height / brickH; row++) {
+                const y = row * brickH;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+
+                const offset = (row % 2) * (brickW / 2);
+                for (let col = -1; col < canvas.width / brickW + 1; col++) {
+                    const x = col * brickW + offset;
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x, y + brickH);
+                    ctx.stroke();
+                }
+            }
+
+            // Manchas de sangue acumuladas na parede
+            for (let i = backgroundSplatters.length - 1; i >= 0; i--) {
+                const s = backgroundSplatters[i];
+                s.alpha -= 0.0012;
+                if (s.alpha <= 0) {
+                    backgroundSplatters.splice(i, 1);
+                    continue;
+                }
+                ctx.fillStyle = `rgba(175, 0, 20, ${s.alpha})`;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                s.blobs.forEach(b => {
+                    ctx.beginPath();
+                    ctx.arc(s.x + b.dx, s.y + b.dy, b.r, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+        }
+
+        // --- DESENHO DO RASTRO DA LÂMINA ---
+        function drawBlade() {
+            for (let i = bladeTrail.length - 1; i >= 0; i--) {
+                bladeTrail[i].life--;
+                if (bladeTrail[i].life <= 0) bladeTrail.splice(i, 1);
+            }
+
+            if (bladeTrail.length >= 2) {
+                for (let i = 1; i < bladeTrail.length; i++) {
+                    const p1 = bladeTrail[i - 1];
+                    const p2 = bladeTrail[i];
+                    const ratio = p2.life / 12;
+
+                    // Brilho externo vermelho sangue / neon
+                    ctx.strokeStyle = `rgba(255, 0, 60, ${ratio * 0.85})`;
+                    ctx.lineWidth = ratio * 16;
+                    ctx.lineCap = "round";
+                    ctx.beginPath();
+                    ctx.moveTo(p1.x, p1.y);
+                    ctx.lineTo(p2.x, p2.y);
+                    ctx.stroke();
+
+                    // Núcleo afiado branco brilhante
+                    ctx.strokeStyle = `rgba(255, 255, 255, ${ratio})`;
+                    ctx.lineWidth = ratio * 5;
+                    ctx.beginPath();
+                    ctx.moveTo(p1.x, p1.y);
+                    ctx.lineTo(p2.x, p2.y);
+                    ctx.stroke();
+                }
+            }
+
+            // Cursor da ponta da lâmina durante a partida
+            if (state === 'PLAYING') {
+                ctx.save();
+                ctx.translate(pointerX, pointerY);
+                ctx.rotate(-Math.PI / 4);
+                ctx.fillStyle = isSlicing ? "#ffff00" : "#ffffff";
+                ctx.strokeStyle = "#ff0055";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(16, 0);
+                ctx.lineTo(-8, -5);
+                ctx.lineTo(-4, 0);
+                ctx.lineTo(-8, 5);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        // --- LOOP PRINCIPAL ---
+        function loop() {
+            gameFrame++;
+
+            ctx.save();
+            if (screenShake > 0) {
+                ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+                screenShake--;
+            }
+
+            drawBackground();
+
+            if (screenFlash > 0) {
+                ctx.fillStyle = `rgba(255, 30, 30, ${screenFlash * 0.04})`;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                screenFlash--;
+            }
+
+            if (state === 'PLAYING') {
+                spawnWave();
+
+                if (comboTimer > 0) {
+                    comboTimer--;
+                    if (comboTimer === 0) comboCounter = 0;
+                }
+
+                // Atualiza monstros inteiros
+                for (let i = targets.length - 1; i >= 0; i--) {
+                    const m = targets[i];
+                    m.update();
+                    m.draw();
+
+                    // Se um monstro (não-bomba) cair sem ser cortado, perde 1 chance
+                    if (m.hasEnteredScreen && m.y > canvas.height + 55) {
+                        if (m.type !== 'bomb' && !m.sliced) {
+                            lives--;
+                            updateLivesUI();
+                            playSound('miss');
+                            floatingTexts.push(new FloatingText("ESCAPOU!", Math.min(canvas.width - 120, Math.max(30, m.x)), canvas.height - 45, "#ff007f"));
+                            if (lives <= 0) {
+                                endGame();
+                            }
+                        }
+                        targets.splice(i, 1);
+                    }
+                }
+            }
+
+            // Metades cortadas voando
+            for (let i = slicedHalves.length - 1; i >= 0; i--) {
+                slicedHalves[i].update();
+                slicedHalves[i].draw();
+                if (slicedHalves[i].alpha <= 0 || slicedHalves[i].y > canvas.height + 90) {
+                    slicedHalves.splice(i, 1);
+                }
+            }
+
+            // Gotas de sangue
+            for (let i = bloodDrops.length - 1; i >= 0; i--) {
+                bloodDrops[i].update();
+                bloodDrops[i].draw();
+                if (bloodDrops[i].life <= 0) bloodDrops.splice(i, 1);
+            }
+
+            // Textos flutuantes
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                floatingTexts[i].update();
+                floatingTexts[i].draw();
+                if (floatingTexts[i].life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            drawBlade();
+
+            ctx.restore();
+            requestAnimationFrame(loop);
+        }
+
+        loop();
+    </script>
+</body>
+</html>
