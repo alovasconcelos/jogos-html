@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Deu Ruim</title>
+<meta name="claude:search" content="Deu Ruim: jogo de tiro em primeira pessoa feito com o código aberto do Doom (GPL) e os gráficos livres do Freedoom, refeitos em alta resolução. 36 fases, teclado e mouse, toque ou controle. Um jogo Useless Bytes Project.">
+<!--PWA-->
+<style>
+@font-face{font-family:Russo;src:url(data:font/woff2;base64,@FONTE@) format("woff2")}
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;overscroll-behavior:none}
+body{font:16px/1.35 Russo,system-ui,sans-serif;color:#f2efe6;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
+[hidden]{display:none!important}
+#w{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none}
+body.pe #w{top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,0)}
+#c{display:block;width:100%;height:100%;touch-action:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none;background:none;padding:0}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#bo{position:fixed;inset:0;background:#000;z-index:9;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;padding:20px}
+#bo img{width:min(520px,82vw)}
+#bo p{margin:0;font-size:19px;animation:bl 1.2s steps(2,jump-none) infinite alternate}
+@keyframes bl{to{opacity:.25}}
+#bo.go p{visibility:hidden}
+#bo.go img{animation:lg 3.9s both}
+@keyframes lg{0%{transform:scale(.6);opacity:0;filter:blur(8px)}14%{transform:scale(1.06);opacity:1;filter:none}20%{transform:scale(1)}85%{transform:scale(1.04);opacity:1}100%{transform:scale(1.1);opacity:0}}
+#ld{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.72);font-size:clamp(18px,3vw,28px);z-index:2}
+#ld i{display:block;width:min(260px,50vw);height:8px;margin-top:12px;background:#3a2a22}
+#ld i b{display:block;height:100%;width:0;background:#f0a030}
+#tb{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;gap:8px;z-index:4}
+body.pe #tb{top:auto;bottom:calc(24px + env(safe-area-inset-bottom));right:50%;transform:translateX(50%)}
+#tb button{white-space:nowrap;min-width:44px;height:44px;padding:0 12px;background:rgba(20,14,12,.78);display:grid;place-items:center;font-size:15px}
+#tb button:hover{background:#5a2414}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#tq{position:fixed;inset:0;z-index:3;touch-action:none}
+#tq .z{position:absolute;bottom:0;top:0;width:50%}
+#tq .z.d{right:0}
+#al{position:absolute;width:120px;height:120px;border-radius:50%;border:3px solid rgba(255,255,255,.35);transform:translate(-50%,-50%);pointer-events:none}
+#al b{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:rgba(255,255,255,.38)}
+#tq button{position:absolute;border-radius:50%;background:rgba(30,18,14,.6);border:3px solid rgba(255,255,255,.4);display:grid;place-items:center;color:#fff}
+#tq button.on{background:#c83a16}
+#bt{right:calc(22px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:92px;height:92px}
+#bu{right:calc(126px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));width:66px;height:66px}
+#ba{right:calc(34px + env(safe-area-inset-right));bottom:calc(136px + env(safe-area-inset-bottom));width:60px;height:60px}
+#bm{left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));width:46px;height:46px}
+#be{left:calc(68px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));width:46px;height:46px}
+#ms{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:8;background:#2a120c;padding:12px 18px;max-width:min(560px,92vw);text-align:center}
+@media(prefers-reduced-motion:reduce){#bo.go img,#bo p{animation-duration:.01ms}}
+</style>
+</head>
+<body>
+<div id="w"><canvas id="c" aria-label="Deu Ruim, jogo em primeira pessoa"></canvas><div id="ld" hidden><div><span id="lt">Carregando</span><i><b id="lb"></b></i></div></div></div>
+<div id="tq" hidden>
+ <div class="z e"></div><div class="z d"></div><div id="al" hidden><b></b></div>
+ <button id="bt" aria-label="Atirar"><svg width="40" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
+ <button id="bu" aria-label="Usar, abrir"><svg width="30" viewBox="0 0 24 24"><path d="M5 21V4l9-2v20zM14 5h5v16M10.500 12v1"/></svg></button>
+ <button id="ba" aria-label="Trocar de arma"><svg width="28" viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 3v5h-5M20 15a8 8 0 0 1-14 3l-2-2M4 21v-5h5"/></svg></button>
+ <button id="bm" aria-label="Menu"><svg width="22" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+ <button id="be" aria-label="Mapa"><svg width="22" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg></button>
+</div>
+<div id="tb" hidden>
+ <button id="ins" hidden>Instalar no aparelho</button>
+ <button id="uw" title="Jogar com um arquivo WAD seu">Abrir WAD</button>
+ <button id="sd" aria-label="Som"></button>
+ <button id="fs" aria-label="Tela cheia"><svg width="20" viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
+</div>
+<div id="ms" role="status" hidden></div>
+<input type="file" id="fi" accept=".wad,.WAD" hidden>
+<div id="bo" role="button" tabindex="0" aria-label="Começar"><img alt="Useless Bytes Project" id="lg"><p>Toque ou aperte uma tecla</p></div>
+<script>
+/* ===== DEU RUIM, Useless Bytes Project =====
+   Motor: codigo do DOOM (id Software, GPL v2) compilado para WebAssembly. Dados: Freedoom (licenca BSD).
+   O codigo-fonte completo do motor e a receita de montagem acompanham o jogo na pasta fontes/. */
+const LOGO='data:image/png;base64,@LOGO@',JINGLE='data:audio/mpeg;base64,@JINGLE@';
+const $=i=>document.getElementById(i),cv=$('c'),X=cv.getContext('2d',{alpha:false});
+$('lg').src=LOGO;
+const get=(k,d)=>{try{const v=localStorage.getItem('deuruim.'+k);return v==null?d:v}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem('deuruim.'+k,v);return true}catch(e){return false}};
+let E=null,M=null,cfg={},ouvir=get('mudo','0')!=='1',toque=matchMedia('(pointer:coarse)').matches,mem={};
+try{cfg=JSON.parse(get('cfg','{}'))||{}}catch(e){}
+const aviso=(t,s=5)=>{const m=$('ms');m.textContent=t;m.hidden=false;clearTimeout(aviso.t);aviso.t=setTimeout(()=>m.hidden=true,s*1000)};
+/* ---------- som ---------- */
+let ac=null,mg,sg,proxM=0;const amostras=new Map(),vozes=new Map();let nvoz=1;
+function audio(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();mg=ac.createGain();const cp=ac.createDynamicsCompressor();cp.threshold.value=-12;cp.ratio.value=4;mg.gain.value=ouvir?1:0;mg.connect(cp).connect(ac.destination);sg=ac.createGain();sg.gain.value=.85;sg.connect(mg)}if(ac.state==='suspended')ac.resume()}catch(e){}}
+function musica(){if(!ac||ac.state!=='running'||!E||document.hidden)return;const t=ac.currentTime;if(proxM<t)proxM=t+.06;let g=0;while(proxM<t+.32&&g++<4){const n=2048,p=E.music(n);if(!p){proxM=0;return}const f=new Float32Array(M.buffer,p,n*2),b=ac.createBuffer(2,n,49716),l=b.getChannelData(0),r=b.getChannelData(1);for(let i=0;i<n;i++){l[i]=f[i*2];r[i]=f[i*2+1]}const s=ac.createBufferSource();s.buffer=b;s.connect(mg);s.start(proxM);proxM+=n/49716}}
+function amostra(l,p,n){let b=amostras.get(l);if(b!==undefined)return b;const v=new DataView(M.buffer,p,n);b=null;if(n>40&&v.getUint16(0,true)===3){const r=v.getUint16(2,true),c=Math.min(v.getUint32(4,true),n-8)-32;if(c>8){b=ac.createBuffer(1,c,Math.max(3000,r));const d=b.getChannelData(0),u=new Uint8Array(M.buffer,p+24,c);for(let i=0;i<c;i++)d[i]=(u[i]-128)/128}}amostras.set(l,b);return b}
+const str=(p,m=64)=>{const u=new Uint8Array(M.buffer,p,m);let s='';for(let i=0;i<m&&u[i];i++)s+=String.fromCharCode(u[i]);return s};
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)},de64=s=>{const b=atob(s),n=b.length,u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=b.charCodeAt(i);return u};
+/* ---------- imagens em alta: decodificadas sob demanda ---------- */
+let alta=new Map(),fila=[],ativos=0,pend=0,total=0,leve=toque&&(navigator.deviceMemory||4)<=4;const oc=document.createElement('canvas'),ox=oc.getContext('2d',{willReadFrequently:true});
+function bomba(){while(ativos<6&&fila.length){const j=fila.shift();ativos++;createImageBitmap(j.b,{premultiplyAlpha:'none'}).then(im=>{oc.width=im.width;oc.height=im.height;ox.drawImage(im,0,0);const d=ox.getImageData(0,0,im.width,im.height).data,p=E.hr_buf(d.length);new Uint8Array(M.buffer,p,d.length).set(d);E.hr_put(j.k,j.i,im.width,im.height,leve&&j.k<2&&im.width<900?1:0);im.close()}).catch(()=>{}).finally(()=>{ativos--;pend--;bomba()})}if(!fila.length&&!ativos)total=0}
+const host={
+ want(k,i,n){const nm='STF'[k]+'_'+str(n,8).toUpperCase(),b=alta.get(nm);if(!b)return 0;fila.push({k,i,b});pend++;total++;queueMicrotask(bomba);return 1},
+ log(s,e){const t=str(s,500);if(e){console.error(t);erro=t}else console.log(t)},
+ sfx(l,p,n,vol,sep,pit){if(!ac||ac.state!=='running')return 0;const b=amostra(l,p,n);if(!b)return 0;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.playbackRate.value=2**((pit-128)/160);g.gain.value=vol/15;let o=g,pn=null;if(ac.createStereoPanner){pn=ac.createStereoPanner();pn.pan.value=Math.max(-1,Math.min(1,(sep-128)/110));g.connect(pn);o=pn}s.connect(g);o.connect(sg);const h=nvoz++;vozes.set(h,{s,g,pn});s.onended=()=>vozes.delete(h);s.start();return h},
+ sfxset(h,v,s){const o=vozes.get(h);if(o){o.g.gain.value=v/15;if(o.pn)o.pn.pan.value=Math.max(-1,Math.min(1,(s-128)/110))}},
+ sfxstop(h){const o=vozes.get(h);if(o){try{o.s.stop()}catch(e){}vozes.delete(h)}},sfxon:h=>vozes.has(h)?1:0,
+ save(n,p,l){const k='save.'+pre+str(n),s=b64(new Uint8Array(M.buffer,p,l));mem[k]=s;if(!put(k,s))aviso('O navegador não deixou guardar o jogo. Ele vale só até você fechar a página.')},
+ loadlen(n){const k='save.'+pre+str(n),s=mem[k]||get(k,'');return s?Math.floor(s.length*3/4)-(s.endsWith('==')?2:s.endsWith('=')?1:0):0},
+ load(n,p){const k='save.'+pre+str(n);new Uint8Array(M.buffer).set(de64(mem[k]||get(k,'')),p)},
+ quit(){sair=true},cfg(k,v){cfg[k]=v;put('cfg',JSON.stringify(cfg));if(k===5){autoK=0;modo()}if(k===8)brilho()}};
+let erro='',pre='',sair=false;
+const wasi=new Proxy({},{get:(_,n)=>n==='fd_write'?(fd,io,c,o)=>{const v=new DataView(M.buffer);let t=0;for(let i=0;i<c;i++)t+=v.getUint32(io+i*8+4,true);v.setUint32(o,t,true);return 0}:n==='proc_exit'?()=>{throw Error('fim')}:n==='random_get'?(p,l)=>{crypto.getRandomValues(new Uint8Array(M.buffer,p,l));return 0}:()=>8});
+/* ---------- dados ---------- */
+const dado=id=>{const e=$(id),u=de64(e.textContent.trim());e.remove();return u};
+const abre=async u=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+let base=null,altaBase=null,modulo=null;
+async function carrega(){modulo=await WebAssembly.compile(dado('d-motor'));base=await abre(dado('d-wad'));const u=dado('d-alta'),v=new DataView(u.buffer),n=v.getUint32(0,true),o=4+n*20;altaBase=new Map();for(let i=0;i<n;i++){let s='';for(let k=0;k<12&&u[4+i*20+k];k++)s+=String.fromCharCode(u[4+i*20+k]);const a=o+v.getUint32(16+i*20,true),l=v.getUint32(20+i*20,true);altaBase.set(s,new Blob([u.subarray(a,a+l)],{type:'image/webp'}))}}
+async function liga(w,mapa){alta=mapa;fila=[];E=null;amostras.clear();const i=await WebAssembly.instantiate(modulo,{host,wasi_snapshot_preview1:wasi});M=i.exports.memory;if(i.exports._initialize)i.exports._initialize();const e=i.exports,p=e.alloc(w.length+16);new Uint8Array(M.buffer,p,w.length).set(w);E=e;E.cfg(0,8);E.cfg(1,8);E.cfg(2,5);E.cfg(3,1);E.cfg(4,10);for(const k in cfg)E.cfg(+k,cfg[k]);E.start(p,w.length);modo();brilho()}
+/* junta as letras e os menus do jogo a um WAD da pessoa */
+function junta(u){const lump=b=>{const v=new DataView(b.buffer,b.byteOffset),n=v.getInt32(4,true),o=v.getInt32(8,true),r=[];for(let i=0;i<n;i++){let s='';for(let k=0;k<8&&b[o+i*16+8+k];k++)s+=String.fromCharCode(b[o+i*16+8+k]);r.push([s,v.getInt32(o+i*16,true),v.getInt32(o+i*16+4,true)])}return r};
+ const id=String.fromCharCode(...u.slice(0,4));if(id!=='IWAD')throw Error('iwad');const A=lump(u),B=lump(base).filter(l=>/^(BIG\d|STCFN|M_DOOM|M_SKULL|M_TH|M_LS|HELP1|CREDIT)/.test(l[0])),nm=new Set(B.map(l=>l[0])),ex=B.reduce((a,l)=>a+l[2]+3&~3,0),sz=(u.length+3&~3)+ex,r=new Uint8Array(sz+(A.length+B.length)*16),v=new DataView(r.buffer);r.set(u);let q=u.length+3&~3;const d=[...A];for(const l of B){r.set(base.subarray(l[1],l[1]+l[2]),q);d.push([l[0],q,l[2]]);q+=l[2]+3&~3}
+ v.setInt32(4,d.length,true);v.setInt32(8,sz,true);d.forEach((l,i)=>{v.setInt32(sz+i*16,l[1],true);v.setInt32(sz+i*16+4,l[2],true);for(let k=0;k<l[0].length;k++)r[sz+i*16+8+k]=l[0].charCodeAt(k)});return[r,new Map([...altaBase].filter(([k])=>nm.has(k.slice(2))))]}
+/* ---------- tela ---------- */
+let autoK=0,novoModo=null,lento=0,rapido=0;
+function modo(){const w=innerWidth,h=innerHeight,pe=toque&&h>w;document.body.classList.toggle('pe',pe);const a=Math.max(4/3,Math.min(21/9,w/h)),cw=Math.min(w,h*a),ch=cw/a,W=$('w');W.style.width=cw+'px';W.style.height=ch+'px';const d=Math.min(devicePixelRatio||1,3),r=cfg[5]|0;if(!autoK)autoK=Math.max(2,Math.min(toque?4:5,Math.ceil(ch*d/240-.25)));novoModo=[r||autoK,a]}
+function brilho(){cv.style.filter=cfg[8]?`brightness(${1+cfg[8]*.16}) contrast(${1-cfg[8]*.02})`:''}
+addEventListener('resize',()=>{autoK=0;modo()});
+const TINTA=p=>p<1?null:p<9?[`rgb(255,0,0)`,p/9*.85]:p<13?['rgb(215,186,69)',(p-8)/8*.8]:['rgb(0,255,0)',.125];
+function pinta(){const w=E.fbw(),h=E.fbh();if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}X.putImageData(new ImageData(new Uint8ClampedArray(M.buffer,E.fbptr(),w*h*4),w,h),0,0);const t=TINTA(E.palette());if(t){X.globalAlpha=t[1];X.fillStyle=t[0];X.fillRect(0,0,w,h);X.globalAlpha=1}}
+let ult=0,est=0,parado=true,tempoQ=0;
+function quadro(t){requestAnimationFrame(quadro);if(!E||parado)return;const dt=Math.min(120,t-ult||16);ult=t;if(novoModo){const[k,a]=novoModo;novoModo=null;E.mode(k,Math.round(240*k*a))}
+ controle();const a=performance.now();let r;try{r=E.frame(dt,pend)}catch(e){parado=true;aviso('O jogo travou: '+(erro||e.message)+'. Recarregue a página.',60);return}
+ if(r===0)pinta();const g=performance.now()-a;tempoQ=tempoQ*.95+g*.05;musica();
+ $('ld').hidden=r!==1;if(r===1)$('lb').style.width=(total?100-pend/total*100:0)+'%';
+ // resolucao automatica: cai um degrau se o aparelho nao acompanha
+ if(!(cfg[5]|0)&&r===0&&(est&2)&&!(est&1)){lento=g>15?lento+1:Math.max(0,lento-.5);if(lento>45&&autoK>2){lento=0;autoK--;const m=novoModo;modo()}}
+ const s=E.state();if(s!==est){const q=est;est=s;telas(q)}if(sair){sair=false;if(document.pointerLockElement)document.exitPointerLock();if(document.fullscreenElement)document.exitFullscreen()}}
+function telas(q){const j=(est&2)&&!(est&1);$('tq').hidden=!(toque&&j);$('tb').hidden=!!j;$('uw').hidden=!!(est&2);if(!j){solta();if(document.pointerLockElement)document.exitPointerLock()}cv.style.cursor=j&&!toque?'none':''}
+/* ---------- teclado e mouse ---------- */
+const TK={ArrowUp:0xad,ArrowDown:0xaf,ArrowLeft:0xac,ArrowRight:0xae,Escape:27,Enter:13,NumpadEnter:13,Tab:9,Backspace:127,Pause:255,Minus:45,Equal:61,NumpadAdd:61,NumpadSubtract:45,ShiftLeft:182,ShiftRight:182,ControlLeft:157,ControlRight:157,AltLeft:184,F1:187,F2:188,F3:189,F4:190,F5:191,F6:192,F7:193,F8:194,F9:195,F10:196,F11:215,Period:46,Comma:44};
+const baixo=new Map();
+function tecla(e){if(TK[e.code])return TK[e.code];if((est&64)||(est&8)||(est&1)){const k=e.key.length===1?e.key.toLowerCase().normalize('NFD').charCodeAt(0):0;return k<128?k:0}
+ if(e.code==='Space')return 101;if(e.code==='KeyM')return 9;const m=/^(?:Key|Digit)(.)$/.exec(e.code);return m?m[1].toLowerCase().charCodeAt(0):0}
+addEventListener('keydown',e=>{if(!$('bo').hidden){if(!e.repeat)boot();return}if(!E||parado||e.metaKey)return;const k=tecla(e);if(!k)return;e.preventDefault();audio();if(e.repeat&&!(est&65))return;if(e.code==='KeyV'&&!(est&1)&&(est&2)){const c=cfg[6]?0:1;E.cfg(6,c);host.cfg(6,c);return}baixo.set(e.code,k);E.key(1,k);if(k===13&&(est&1)&&!toque)setTimeout(trava,120)});
+addEventListener('keyup',e=>{const k=baixo.get(e.code);if(k&&E){E.key(0,k);baixo.delete(e.code)}});
+function solta(){for(const k of baixo.values())E&&E.key(0,k);baixo.clear();botM=0;anal={f:0,s:0,t:0,b:0};if(E)E.mouse(0,0)}
+addEventListener('blur',solta);
+let botM=0,travou=0,semTrava=false;let jaTravou=false;const falhou=()=>{if(!jaTravou)semTrava=true};document.addEventListener('pointerlockerror',falhou);function trava(){if(toque||semTrava||!(est&2)||(est&1)||document.pointerLockElement)return;try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(e=>{if(e.name!=='InvalidStateError'&&!document.pointerLockElement&&navigator.userActivation&&navigator.userActivation.isActive)falhou()})}catch(e){falhou()}}
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement){travou=1;jaTravou=true;semTrava=false}else if(travou){travou=0;if((est&2)&&!(est&1)&&E)toca(27)}});
+const toca=k=>{if(E){E.key(1,k);E.key(0,k)}};
+cv.addEventListener('pointerdown',e=>{if(!E||parado)return;audio();if(e.pointerType==='touch'&&!toque){toque=true;telas(est);modo()}const j=(est&2)&&!(est&1);if(!j){const r=cv.getBoundingClientRect(),k=cv.height/200,u=(cv.width/k-320)/2;const x=(e.clientX-r.left)/r.width*cv.width/k-u,y=(e.clientY-r.top)/r.height*200;if(est&1||est&8)E.tap(x|0,y|0);else toca(13);if(!toque)setTimeout(trava,120);return}if(est&16){toca(255);return}
+ if(e.pointerType==='mouse'){if(!document.pointerLockElement&&!semTrava){trava();return}botM|=[1,4,2][e.button]||0;if(e.button===2)pulsa(2);E.mouse(0,botM&1)}});
+addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&E){botM&=~([1,4,2][e.button]||0);E.mouse(0,botM&1)}});
+addEventListener('mousemove',e=>{if((document.pointerLockElement||semTrava)&&E&&(est&2)&&!(est&1))E.mouse(e.movementX,botM&1)});
+addEventListener('wheel',e=>{if((est&2)&&!(est&1))pulsa(e.deltaY>0?4:8)},{passive:true});addEventListener('contextmenu',e=>e.preventDefault());
+let pulsos=0,pulsoT=0;function pulsa(b){pulsos|=b;pulsoT=performance.now()+70}
+/* ---------- controle e toque ---------- */
+let anal={f:0,s:0,t:0,b:0},gpA=0,semGp=!navigator.getGamepads,arr=0;
+function controle(){let f=anal.f,s=anal.s,t=anal.t,b=anal.b;if(performance.now()<pulsoT)b|=pulsos;else pulsos=0;
+ if(arr){const m=Math.max(-60,Math.min(60,arr));E.mouse(Math.round(m),0);arr-=m}
+ if(!semGp)try{const g=[...navigator.getGamepads()].find(Boolean);if(g){const z=v=>Math.abs(v)<.18?0:v,B=i=>g.buttons[i]&&g.buttons[i].pressed;f+=-z(g.axes[1]||0);s+=z(g.axes[0]||0);const r=z(g.axes[2]||0);t+=r*Math.abs(r)*1.3;if(B(7)||B(5))b|=1;if(B(0)||B(2))b|=2;if(B(3))b|=4;if(B(1)&&!(est&1))b|=8;
+  let n=0;const M=[[9,27],[8,9],[12,0xad],[13,0xaf],[14,0xac],[15,0xae],[0,13],[1,127]];M.forEach(([i,k],q)=>{if(B(i)){n|=1<<q;if(!(gpA&1<<q)&&(q<2||(est&1)||!(est&2)))toca(k)}});gpA=n}}catch(e){semGp=true}
+ const c=v=>Math.max(-1,Math.min(1,v));E.analog(c(f),c(s),Math.max(-2,Math.min(2,t)),b)}
+{let ie=null,x0,y0,id=null,xd;const al=$('al'),nb=al.firstElementChild,ze=document.querySelector('.z.e'),zd=document.querySelector('.z.d');
+ ze.addEventListener('pointerdown',e=>{if(ie!==null)return;audio();ie=e.pointerId;ze.setPointerCapture(ie);x0=e.clientX;y0=e.clientY;al.style.left=x0+'px';al.style.top=y0+'px';al.hidden=false;nb.style.transform=''});
+ ze.addEventListener('pointermove',e=>{if(e.pointerId!==ie)return;let x=(e.clientX-x0)/50,y=(e.clientY-y0)/50;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}nb.style.transform=`translate(${x*50}px,${y*50}px)`;const q=v=>Math.abs(v)<.15?0:v;anal.s=q(x);anal.f=-q(y)});
+ const fe=e=>{if(e.pointerId!==ie)return;ie=null;al.hidden=true;anal.f=anal.s=0};ze.addEventListener('pointerup',fe);ze.addEventListener('pointercancel',fe);
+ zd.addEventListener('pointerdown',e=>{if(id!==null)return;audio();id=e.pointerId;zd.setPointerCapture(id);xd=e.clientX;if(est&16)toca(255)});zd.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;arr+=(e.clientX-xd)*2.4;xd=e.clientX});const fd=e=>{if(e.pointerId===id)id=null};zd.addEventListener('pointerup',fd);zd.addEventListener('pointercancel',fd);
+ const seg=(i,b)=>{const o=$(i);let x=0,p=null;o.addEventListener('pointerdown',e=>{e.preventDefault();audio();p=e.pointerId;o.setPointerCapture(p);x=e.clientX;anal.b|=b;o.classList.add('on')});o.addEventListener('pointermove',e=>{if(e.pointerId===p&&b===1){arr+=(e.clientX-x)*2.4;x=e.clientX}});const f=()=>{p=null;anal.b&=~b;o.classList.remove('on')};o.addEventListener('pointerup',f);o.addEventListener('pointercancel',f)};seg('bt',1);seg('bu',2);
+ for(const[i,f]of[['ba',()=>pulsa(4)],['bm',()=>toca(27)],['be',()=>toca(9)]])$(i).addEventListener('pointerdown',e=>{e.preventDefault();audio();f()})}
+/* ---------- botoes ---------- */
+function som(){$('sd').innerHTML=`<svg width="20" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/>${ouvir?'<path d="M16.500 9q2 3 0 6M19 6q4 6 0 12"/>':'<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`;$('sd').setAttribute('aria-label',ouvir?'Desligar som':'Ligar som');if(mg)mg.gain.value=ouvir?1:0;if(jin)jin.muted=!ouvir}
+$('sd').onclick=()=>{ouvir=!ouvir;put('mudo',ouvir?'0':'1');audio();som();$('sd').blur()};
+$('fs').onclick=()=>{$('fs').blur();const d=document.documentElement;try{document.fullscreenElement?document.exitFullscreen():d.requestFullscreen?d.requestFullscreen().catch(()=>{}):aviso('Este navegador não tem tela cheia para jogos.')}catch(e){}};
+$('uw').onclick=()=>{$('uw').blur();$('fi').click()};
+$('fi').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{parado=true;const[w,m]=junta(new Uint8Array(await f.arrayBuffer()));pre=f.name.toLowerCase().replace(/\W/g,'')+'.';await liga(w,m);parado=false;aviso('Jogando com '+f.name+'.')}catch(x){aviso('Não consegui abrir este arquivo. Precisa ser um WAD completo de jogo (IWAD).');pre='';await liga(base,altaBase);parado=false}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){solta();if((est&2)&&!(est&17))toca(27)}else ult=performance.now()});
+/* ---------- entrada ---------- */
+let bt=0,jin=null,pronto=null;
+function boot(){const b=$('bo');if(b.hidden)return;if(!bt){bt=1;audio();b.classList.add('go');jin=new Audio(JINGLE);jin.muted=!ouvir;jin.volume=.8;jin.play().catch(()=>{});bt=setTimeout(boot,3800)}else{clearTimeout(bt);if(jin)jin.pause();b.hidden=true;$('ld').hidden=false;pronto.then(()=>{parado=false;ult=performance.now();$('tb').hidden=false;$('ld').hidden=true})}}
+$('bo').onclick=boot;som();requestAnimationFrame(quadro);
+addEventListener('load',()=>setTimeout(()=>{pronto=carrega().then(()=>liga(base,altaBase));pronto.catch(e=>{$('bo').hidden=true;aviso(typeof DecompressionStream==='undefined'?'Seu navegador é antigo demais para este jogo. Atualize e tente de novo.':'Não consegui carregar o jogo: '+(erro||e.message),60)})},30));
+</script>
+<!--SW-->
+<script type="text/plain" id="d-motor">@MOTOR@</script>
+<script type="text/plain" id="d-wad">@WAD@</script>
+<script type="text/plain" id="d-alta">@ALTA@</script>
+</body>
+</html>

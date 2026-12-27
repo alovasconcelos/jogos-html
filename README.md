@@ -8,6 +8,7 @@ Site: [uselessbytesproject.com.br](https://uselessbytesproject.com.br/)
 
 | Jogo | O que é |
 |---|---|
+| [Deu Ruim](deu-ruim/) | Jogo de tiro em primeira pessoa com o código aberto do DOOM, em alta resolução e em português. |
 | [Salto na Selva](salto-na-selva/) | Jogo de plataforma e exploração na linha dos clássicos de selva dos anos 80. |
 | [SokoBrasil](sokobrasil/) | Quebra-cabeça de empurrar caixas no estilo Sokoban. |
 | [Hello, Bicho!](hello-bicho/) | Jogo infantil para crianças de até 6 anos aprenderem as primeiras palavras em inglês. |
