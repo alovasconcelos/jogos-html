@@ -8,6 +8,7 @@ Site: [uselessbytesproject.com.br](https://uselessbytesproject.com.br/)
 
 | Jogo | O que é |
 |---|---|
+| [Rapina](rapina/) | Jogo de arco e flecha contra hordas de Harpias, com visual de cerâmica grega. |
 | [Salto na Selva](salto-na-selva/) | Jogo de plataforma e exploração na linha dos clássicos de selva dos anos 80. |
 | [SokoBrasil](sokobrasil/) | Quebra-cabeça de empurrar caixas no estilo Sokoban. |
 | [Hello, Bicho!](hello-bicho/) | Jogo infantil para crianças de até 6 anos aprenderem as primeiras palavras em inglês. |
