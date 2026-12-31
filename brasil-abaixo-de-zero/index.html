@@ -358,7 +358,7 @@ function sched(){if(!ac||ac.state!=='running'||fila)return;const on=state==='tit
 function ambiente(){if(!cont)return;const on=state==='play'&&!paused,s=(p,v)=>p.setTargetAtTime(v,now(),.08),q=P.vy/500;s(cont.vento.g.gain,on?.05+q*.09+(P.z>0?.12:0):0);s(cont.vento.b.frequency,380+q*600+(P.z>0?500:0));s(cont.neve.g.gain,on&&P.z<=0&&P.tb<=0?.018+Math.abs(P.vx)/390*.11:0);s(mu.gain,state==='morre'?.28:.62)}
 
 /* ---------- estado ---------- */
-let state='boot',modo='livre',paused=false,T=0,regiao=0,obs=[],itens=[],gent=[],yetis=[],tiros=[],parts=[],txt=[],rastro=[],limpos=[],celas=new Set(),shake=0,flash=0,stop=0,estilo=0,combo=0,comboT=0,melhor=0,hi=get('hi',0),hs=get('slalom',0),nY=0,banner=0,bText=['',''],fimT=0,causa='',raspas=0,manobras=0,alim=0,nx={},dica={},quem=clamp(get('quem',0),0,3),portas=[],tempo=0,multa=0,cao=null,brrT=0,portaN=0,recorde=false;
+let state='boot',modo='livre',paused=false,T=0,regiao=0,obs=[],itens=[],gent=[],yetis=[],tiros=[],parts=[],txt=[],rastro=[],limpos=[],celas=new Set(),shake=0,flash=0,stop=0,estilo=0,combo=0,comboT=0,melhor=0,hi=get('hi',0),hs=get('slalom',0),nY=0,banner=0,bText=['',''],fimT=0,causa='',raspas=0,manobras=0,alim=0,nx={},dica={},quem=clamp(get('quem',0),0,3),portas=[],tempo=0,multa=0,cao=null,brrT=0,portaN=0,recorde=false,lento=0;/* câmera lenta para ver o Yeti comer */
 const P={x:0,y:0,z:0,vx:0,vy:0,vz:0,a:0,tb:0,inv:0,quente:36,cox:1,tr:null,trN:0,tomb:0,rot:0,tx:0,escorrega:0,ramp:0,t:0};
 const cam={x:0,y:0};
 const metros=()=>P.y/10,sx=x=>x-cam.x+W/2,sy=y=>y-cam.y,pan=x=>clamp((x-P.x)/300,-.9,.9);
@@ -366,7 +366,7 @@ const POSY=()=>H*(W<H?.3:.31),faixa=()=>Math.floor(P.y/TUNE.trecho),nivel=()=>cl
 const ent={modo:'tecla',mx:0};const keys={},drag={id:null};
 
 function zera(m){modo=m;state='play';paused=false;Object.assign(P,{x:0,y:0,z:0,vx:0,vy:60,vz:0,a:0,tb:0,inv:1,quente:36,cox:1,tr:null,trN:0,tomb:0,tx:0,escorrega:0,ramp:0});
- obs=[];itens=[];gent=[];yetis=[];tiros=[];parts=[];txt=[];rastro=[];portas=[];limpos=[{x:0,y:200,r:330},{x:0,y:-300,r:600}];celas=new Set();cao=null;caca=0;regiao=0;estilo=combo=melhor=raspas=manobras=alim=tempo=multa=portaN=0;nY=0;fimT=0;dica={};recorde=false;
+ obs=[];itens=[];gent=[];yetis=[];tiros=[];parts=[];txt=[];rastro=[];portas=[];limpos=[{x:0,y:200,r:330},{x:0,y:-300,r:600}];celas=new Set();cao=null;caca=0;regiao=0;estilo=combo=melhor=raspas=manobras=alim=tempo=multa=portaN=0;nY=0;lento=0;fimT=0;dica={};recorde=false;
  nx={cafe:1700,cox:5200,pim:7600,ramp:1100,gol:2700,gente:900,cao:6200,ban:9500,exc:5600,gelo:4200,yeti:TUNE.yeti1};cam.x=cam.z=0;cam.y=-POSY();
  for(let i=0;i<9;i++)poe('torre',300,-300+i*640);
  if(m==='slalom'){let x=0;for(let i=0;i<30;i++){const y=900+i*(330+i*4);x=clamp(x+(hash(i,4)>.5?1:-1)*(90+hash(i,7)*(90+i*3)),-420,420);if(i===0)x=0;portas.push({x,y,w:64-i*.45,n:i});limpos.push({x,y,r:150},{x,y:y-165,r:130},{x,y:y+165,r:130})}portas.fim=portas[29].y+420}
@@ -457,7 +457,7 @@ function yetiVive(dt){for(const y of yetis){y.t+=dt;y.s+=dt;const gap=P.y-y.y,mo
   else if(y.st==='caiu'){y.y+=70*Math.max(0,1-y.t)*dt;if(y.t>y.dur){y.st=y.bote>2||P.tb>0?'cansou':'corre';y.t=0;if(y.st==='cansou'){y.fim=1;ganha(300,'O Yeti cansou!');play('feliz')}else y.y=Math.max(y.y,cam.y-190)}}
   else if(y.st==='come'){y.res=1-y.t/1.6*.7;if(y.t>1.6){y.st='feliz';y.t=0;play('feliz')}else if(Math.random()<dt*20)part('s',y.x,y.y-60,rnd(-60,60),rnd(-30,30),.5,2.6,'#e08a2c')}
   if(['corre','pula'].includes(y.st))for(const o of obs)if(o.r&&!o.fora&&Math.abs(o.y-y.y)<20&&Math.abs(o.x-y.x)<o.r+24)esmaga(o,y.x)}
- for(const t of tiros){t.t+=dt/.45;const y=t.y1;if(t.t>=1&&!t.f){t.f=1;y.st='come';y.t=0;y.z=0;y.fim=1;y.res=1;alim++;play('nhac');for(let i=0;i<7;i++){part('c',y.x+rnd(-30,30),y.y-90,rnd(-40,40),rnd(-20,30),1.3,rnd(6,11),RED);parts[parts.length-1].vz=rnd(40,110)}ganha(200,'Yeti alimentado!');}}
+ for(const t of tiros){t.t+=dt/.45;const y=t.y1;if(t.t>=1&&!t.f){t.f=1;y.st='come';y.t=0;y.z=0;y.fim=1;y.res=1;alim++;lento=1;play('nhac');for(let i=0;i<7;i++){part('c',y.x+rnd(-30,30),y.y-90,rnd(-40,40),rnd(-20,30),1.3,rnd(6,11),RED);parts[parts.length-1].vz=rnd(40,110)}ganha(200,'Yeti alimentado!');}}
  tiros=tiros.filter(t=>!t.f);yetis=yetis.filter(y=>y.y>cam.y-520||!y.fim&&y.st!=='caiu');if(caca&&state==='play'&&!yetis.some(y=>!y.fim))caca=0}
 function come(y){state='morre';causa='yeti';fimT=0;y.st='come';y.t=-99;y.eng=1;y.cs=TURMA[quem].ski;y.s=0;P.fora=1;caca=0;play('nhac');treme(14);vibra(140);neve(P.x,P.y,30,200);txt=[];ui(false)}
 function congela(){state='morre';causa='gelo';fimT=0;P.z=0;P.quente=0;play('gelo');vibra(140);txt=[];ui(false)}
@@ -595,7 +595,7 @@ function capa(c,w,h,t,arte){c.save();c.beginPath();c.rect(0,0,w,h);c.clip();cons
 
 /* ---------- laço ---------- */
 let auto=true,last=performance.now();
-function tick(d){if(paused)return;if(state==='titulo'||state==='boot')T+=d;else if(state==='fim'){T+=d;for(const p of parts){p.l-=d;p.x+=p.vx*d;p.y+=p.vy*d*.3;p.z=Math.max(0,p.z+p.vz*d);p.vz-=500*d;p.a+=p.w*d}parts=parts.filter(p=>p.l>0)}else update(d);shake*=Math.pow(.004,d);flash=Math.max(0,flash-d*1.6)}
+function tick(d){if(paused)return;if(lento>0&&state==='play'){lento-=d;d*=.35}if(state==='titulo'||state==='boot')T+=d;else if(state==='fim'){T+=d;for(const p of parts){p.l-=d;p.x+=p.vx*d;p.y+=p.vy*d*.3;p.z=Math.max(0,p.z+p.vz*d);p.vz-=500*d;p.a+=p.w*d}parts=parts.filter(p=>p.l>0)}else update(d);shake*=Math.pow(.004,d);flash=Math.max(0,flash-d*1.6)}
 function quadro(q){if(auto){const d=Math.min(.034,Math.max(.001,(q-last)/1000));last=q;tick(d);if(!(state==='boot'&&!$('bo').hidden))desenha();if(ac)ambiente()}requestAnimationFrame(quadro)}
 
 /* ---------- interface ---------- */
