@@ -187,7 +187,7 @@ function sorteada(){const n=rnd(5,9)|0,nc=rnd(4,8.9)|0,cs=[0,1,2,3,4,5,6,7].sort
 let ac=null,ma,sf,mu,ec,nb,muted=get('mute',false),jin=null,nt=0,st=0,perigo=0,tocando=false,lugarSom=0;
 const hz=m=>440*2**((m-69)/12);
 function audio(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();montaAudio(ac)}if(ac.state==='suspended')ac.resume()}catch(e){}}
-function montaAudio(ac,fim=ac.destination){ma=ac.createGain();ma.gain.value=muted?0:.85;const cp=ac.createDynamicsCompressor();cp.threshold.value=-15;cp.ratio.value=5;ma.connect(cp).connect(fim);
+function montaAudio(ac,fim=ac.destination){ma=ac.createGain();ma.gain.value=muted?0:.62;const cp=ac.createDynamicsCompressor();cp.threshold.value=-15;cp.ratio.value=5;ma.connect(cp).connect(fim);
  sf=ac.createGain();sf.gain.value=1.5;sf.connect(ma);mu=ac.createGain();mu.gain.value=.5;mu.connect(ma);
  ec=ac.createDelay(1);ec.delayTime.value=.19;const f=ac.createGain(),g=ac.createGain();f.gain.value=.34;g.gain.value=.32;ec.connect(f).connect(ec);ec.connect(g).connect(ma);
  nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;if(ac.resume&&!ac.startRendering)setInterval(sched,40)}
@@ -238,7 +238,7 @@ function batida(q,st,t,sp){const s=st%16,b=(st>>4)%32,B=(b>>3)%4===2,bar=b%8,[rt
  // melodia de vidro; no fim da volta ganha uma segunda voz
  const L=(B?MB:MA)[bar],c=L[s];if(c!=='.'&&c!=='-'){let d=1;while(s+d<16&&L[s+d]==='-')d++;const m=tr+parseInt(c,36)+12,v=(b>>3)%4;vidro(hz(m),.13,.22+d*.1,{...o,e:1});if(v===1||v===3)tone('triangle',hz(m-12),.14+d*.06,.09,o)}
  if(b===31&&s>=12)noise(.06,.2,900+s*120,'bandpass',o)}
-function mudo(v){muted=v;put('mute',v);if(ac)ma.gain.setTargetAtTime(v?0:.85,now(),.03);if(jin)jin.muted=v}
+function mudo(v){muted=v;put('mute',v);if(ac)ma.gain.setTargetAtTime(v?0:.62,now(),.03);if(jin)jin.muted=v}
 /* ---------- chão: cinco pisos desenhados em 2D e iluminados depois pela placa de vídeo ---------- */
 const mkc=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h));return c};
 const rr=(c,x,y,w,h,r)=>{c.beginPath();c.roundRect(x,y,w,h,r)};
